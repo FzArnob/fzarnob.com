@@ -21,7 +21,15 @@ if (isset($_GET['profile_id'])) {
     $profile_id = $_GET['profile_id'];
     $controller->getProfileData($profile_id);
 } else {
-    echo "Error: profile_id parameter is missing.";
+    http_response_code(400);
+    $result["message"] = "Error: profile_id parameter is missing.";
+    $errorJson = json_encode($result);
+
+    // Return the JSON response
+    header('Access-Control-Allow-Origin: *');
+    header('Access-Control-Allow-Methods: GET, POST, DELETE, PUT, OPTIONS');
+    header('Content-Type: application/json');
+    echo $errorJson;
 }
 
 // Close the database connection
