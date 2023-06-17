@@ -1,6 +1,6 @@
 // const host = "http://localhost/fzs-lab-portfolio/version_1.02/backend/api";
-// const host = "http://192.168.0.104/fzs-lab-portfolio/version_1.02/backend/api";
-const host = "https://farhanzaman.dev/backend/api";
+const host = "http://192.168.0.105/fzs-lab-portfolio/version_1.02/backend/api";
+// const host = "https://farhanzaman.dev/backend/api";
 var data = null;
 
 
@@ -306,7 +306,13 @@ function isInViewport(element) {
     );
 }
 
-
+function smoothScroll(target) {
+    // Scroll to the target element smoothly
+    document.querySelector(target).scrollIntoView({
+      behavior: 'smooth'
+    });
+  }
+  
 function wobbleAnimation() {
     var wobbleElements = document.querySelectorAll(".wobble:not([data-animate-once])");
     wobbleElements.forEach(function (el) {
