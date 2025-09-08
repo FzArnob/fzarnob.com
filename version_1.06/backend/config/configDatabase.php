@@ -2,7 +2,7 @@
 // // Database credentials
 define('DB_HOST', 'localhost');
 define('DB_USERNAME', 'root');
-define('DB_PASSWORD', '');
+define('DB_PASSWORD', 'root');
 define('DB_DATABASE', 'portfolio');
 // define('DB_HOST', 'db.example.com');
 // define('DB_USERNAME', 'db_user');
