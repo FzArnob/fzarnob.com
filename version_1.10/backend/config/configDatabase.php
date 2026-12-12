@@ -6,7 +6,10 @@
 define('DB_HOST', 'localhost');
 define('DB_USERNAME', 'root');
 define('DB_PASSWORD', 'root');
-define('DB_DATABASE', 'portfolio');
+// Same name as production, so a production export imports as it is. Holds the
+// generated test data; a migrated copy of production is db_user_portfolio_live
+// (start the PHP server with DB_DATABASE set to that name to use it).
+define('DB_DATABASE', getenv('DB_DATABASE') ?: 'db_user_portfolio');
 
 // define('DB_HOST', getenv('DB_HOST') ?: 'db.example.com');
 // define('DB_USERNAME', getenv('DB_USERNAME') ?: 'db_user');
