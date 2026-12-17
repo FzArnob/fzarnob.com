@@ -1,0 +1,22 @@
+{
+  "name": "service",
+  "private": true,
+  "version": "1.11.0",
+  "type": "module",
+  "scripts": {
+    "dev": "deploy-cli dev --port 8787",
+    "deploy": "deploy-cli deploy",
+    "typecheck": "tsc --noEmit",
+    "tail": "deploy-cli tail",
+    "db:local": "deploy-cli d1 migrations apply DB --local && deploy-cli d1 migrations apply RAW --local",
+    "db:remote": "deploy-cli d1 migrations apply DB --remote && deploy-cli d1 migrations apply RAW --remote",
+    "migrate:mysql": "node scripts/migrate-mysql.mjs",
+    "pull-content": "node scripts/pull-content.mjs"
+  },
+  "devDependencies": {
+    "@types/worker-runtime": "^5.20261201.1",
+    "mysql2": "^3.11.0",
+    "typescript": "^7.0.2",
+    "deploy-cli": "^4.170.0"
+  }
+}

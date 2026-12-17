@@ -1,0 +1,1687 @@
+/* ============================================== shared: switch, pages */
+
+.theme-button {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: var(--soft);
+  border: 1px solid var(--line);
+  transition:
+    color 0.3s,
+    border-color 0.3s,
+    transform 0.5s var(--ease);
+}
+.theme-button:hover {
+  color: var(--signal);
+  border-color: var(--signal);
+}
+/* The tilt only with a pointer: on a phone a tap would leave it tilted. */
+@media (hover: hover) {
+  .theme-button:hover {
+    transform: rotate(-12deg);
+  }
+}
+
+html.theme-switching body {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+body {
+  transition: opacity 0.35s ease;
+}
+
+/* Hobbies: one page, two parts. */
+.hobby-tabs {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 34px;
+}
+.hobby-tabs a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--line-2);
+  color: var(--soft);
+  transition:
+    border-color 0.3s,
+    color 0.3s;
+}
+.hobby-tabs b {
+  font-size: 22px;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+.hobby-tabs a:hover {
+  border-color: var(--signal);
+  color: var(--signal);
+}
+.hobby-part {
+  padding-top: clamp(70px, 12vh, 140px);
+}
+.hobby-head {
+  margin-bottom: 34px;
+}
+.hobby-head h2 {
+  margin-bottom: 12px;
+}
+
+/* -------------------------------------------- page transitions (all) */
+
+.pt {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+}
+.pt-dark {
+  background: var(--night);
+  animation: pt-dark 0.85s var(--ease) forwards;
+}
+.pt-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--signal), var(--accent), transparent);
+  box-shadow: 0 0 24px var(--signal);
+}
+@keyframes pt-dark {
+  0% {
+    clip-path: inset(0 0 0 0);
+  }
+  100% {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+
+.pt-classic {
+  background: var(--night);
+  animation: pt-turn 0.9s cubic-bezier(0.7, 0, 0.2, 1) forwards;
+  transform-origin: left center;
+}
+.pt-fold {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 60px;
+  background: linear-gradient(90deg, transparent, rgba(27, 25, 22, 0.18));
+}
+@keyframes pt-turn {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-102%);
+  }
+}
+
+.pt-retro {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+}
+.pt-retro i {
+  background: var(--night);
+  animation: pt-pixel 0.35s ease-out forwards;
+  animation-delay: calc(var(--d) * 0.4s);
+}
+@keyframes pt-pixel {
+  to {
+    opacity: 0;
+  }
+}
+
+/* ===================================================== CLASSIC: print */
+
+html[data-theme='classic'] {
+  --night: #f3eee4;
+  --surface: #ebe4d6;
+  --raise: #e4dccb;
+  --line: rgba(27, 25, 22, 0.14);
+  --line-2: rgba(27, 25, 22, 0.28);
+  --text: #1b1916;
+  --soft: #2a2622;
+  --dim: #46413a;
+  --faint: #6b6458;
+  --signal: #0f6b63;
+  --signal-2: #0f6b63;
+  --signal-soft: rgba(15, 107, 99, 0.1);
+  --accent: #9b2335;
+  --accent-soft: rgba(155, 35, 53, 0.1);
+  --serif: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --sans: 'Newsreader', Georgia, serif;
+  --mono: 'Newsreader', Georgia, serif;
+  --ease: cubic-bezier(0.33, 1, 0.68, 1);
+  color-scheme: light;
+}
+[data-theme='classic'] body {
+  font-size: 18px;
+  line-height: 1.62;
+}
+[data-theme='classic'] ::selection {
+  background: var(--accent);
+  color: #f3eee4;
+}
+
+/* Paper: a faint fibre texture and darker edges. */
+[data-theme='classic'] .grain {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .25 0 0 0 0 .2 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(130% 100% at 50% 40%, transparent 55%, rgba(120, 95, 60, 0.16));
+}
+
+[data-theme='classic'] h1,
+[data-theme='classic'] h2,
+[data-theme='classic'] h3,
+[data-theme='classic'] .row-name,
+[data-theme='classic'] .next-name,
+[data-theme='classic'] .number b,
+[data-theme='classic'] .result b,
+[data-theme='classic'] .thesis-text,
+[data-theme='classic'] .contact-title,
+[data-theme='classic'] .nav-brand,
+[data-theme='classic'] .nav-sheet-label,
+[data-theme='classic'] .hobby-tabs b,
+[data-theme='classic'] .gaming-stats b {
+  font-family: var(--serif);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+[data-theme='classic'] h1 {
+  font-size: clamp(48px, 7.6vw, 116px);
+  line-height: 0.98;
+  font-variation-settings: 'opsz' 144;
+}
+[data-theme='classic'] h2 {
+  font-variation-settings: 'opsz' 96;
+}
+[data-theme='classic'] h3 {
+  font-weight: 500;
+}
+
+/* Section marks: just the words, in italics. */
+[data-theme='classic'] .kicker {
+  font: italic 400 16px/1.2 var(--serif);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--accent);
+}
+[data-theme='classic'] .kicker::before {
+  display: none;
+}
+
+[data-theme='classic'] .btn {
+  border-radius: 0;
+  height: 48px;
+  font: 500 14px var(--sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+[data-theme='classic'] .btn-solid {
+  background: var(--text);
+  color: var(--night);
+}
+[data-theme='classic'] .btn-solid:hover {
+  background: var(--accent);
+}
+[data-theme='classic'] .btn-ghost {
+  background: transparent;
+  backdrop-filter: none;
+  border-color: var(--text);
+}
+[data-theme='classic'] .btn-ghost:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Paper under the bar's wash, thick enough to read the links over the page. */
+[data-theme='classic'] .nav {
+  --nav-fill: 80%;
+}
+/* The corner panel as a sheet of the same paper, lifted by a soft shadow. */
+[data-theme='classic'] .nav-corner {
+  background: var(--surface);
+  box-shadow: 5px 0 18px rgba(27, 25, 22, 0.14);
+}
+[data-theme='classic'] .nav-logo {
+  animation-duration: 6s;
+}
+[data-theme='classic'] .nav-links a {
+  font: 500 13px var(--sans);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+[data-theme='classic'] .nav-links a::after {
+  background: var(--accent);
+}
+[data-theme='classic'] .theme-button,
+[data-theme='classic'] .nav-menu {
+  border-radius: 0;
+  border-color: var(--text);
+  color: var(--text);
+}
+[data-theme='classic'] .nav-sheet {
+  background: color-mix(in srgb, var(--night) var(--glass-tint), transparent);
+  -webkit-backdrop-filter: blur(32px);
+  backdrop-filter: blur(32px);
+}
+[data-theme='classic'] .nav-sheet-links a {
+  border-color: var(--text);
+}
+[data-theme='classic'] .nav-sheet-num {
+  font: italic 15px var(--serif);
+}
+[data-theme='classic'] .nav-sheet-links a.active :is(.nav-sheet-num, .nav-sheet-label),
+[data-theme='classic'] .nav-sheet-links a:hover svg,
+[data-theme='classic'] .nav-sheet-links a.active svg {
+  color: var(--accent);
+}
+
+[data-theme='classic'] .hero-roles {
+  font: italic 400 20px var(--serif);
+  color: var(--accent);
+}
+[data-theme='classic'] .roles::after {
+  background: var(--accent);
+  width: 2px;
+}
+[data-theme='classic'] .hero-intro {
+  font-size: 20px;
+  color: var(--soft);
+}
+/* A drop cap on the first words a visitor reads. */
+[data-theme='classic'] .hero-intro::first-letter {
+  float: left;
+  font: 400 76px/0.82 var(--serif);
+  padding: 6px 10px 0 0;
+  color: var(--accent);
+}
+/* Classic: the chevrons in ink, seal red and teal, with no glow on paper. */
+[data-theme='classic'] .chevron {
+  --cue-1: var(--text);
+  --cue-2: var(--accent);
+  --cue-3: var(--signal);
+}
+[data-theme='classic'] .chevron i {
+  filter: none;
+}
+[data-theme='classic'] .scroll-cue:hover .chevron i {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 35%, transparent));
+}
+[data-theme='classic'] .agent-launcher-label {
+  background: none;
+  color: var(--text);
+}
+
+[data-theme='classic'] .thesis-text {
+  font-size: clamp(32px, 4.6vw, 66px);
+  line-height: 1.1;
+}
+[data-theme='classic'] .thesis-text .w {
+  color: #d6cdbb;
+}
+[data-theme='classic'] .thesis-text .w.lit {
+  color: var(--text);
+}
+[data-theme='classic'] .thesis-text .w.hl.lit {
+  color: var(--accent);
+  font-style: italic;
+}
+[data-theme='classic'] .numbers {
+  border-top: 3px double var(--text);
+  gap: 0;
+}
+[data-theme='classic'] .number {
+  padding: 0 24px;
+  border-left: 1px solid var(--line-2);
+}
+[data-theme='classic'] .number:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+[data-theme='classic'] .number b {
+  font-variant-numeric: oldstyle-nums;
+}
+[data-theme='classic'] .number em {
+  color: var(--accent);
+  font-style: italic;
+}
+[data-theme='classic'] .number > span {
+  font-style: italic;
+}
+
+[data-theme='classic'] .steps,
+[data-theme='classic'] .rows,
+[data-theme='classic'] .timeline,
+[data-theme='classic'] .plain-list {
+  border-top-color: var(--text);
+}
+[data-theme='classic'] .steps-n,
+[data-theme='classic'] .focus-n,
+[data-theme='classic'] .row-n,
+[data-theme='classic'] .timeline-when,
+[data-theme='classic'] .row-meta,
+[data-theme='classic'] .video-meta {
+  font: italic 15px var(--serif);
+  color: var(--dim);
+}
+/* In ink: numbers in the red, the kind of work in the green. */
+[data-theme='classic'] .row-n {
+  color: var(--accent);
+}
+[data-theme='classic'] .row-meta > :first-child,
+[data-theme='classic'] .row:hover .row-n {
+  color: var(--signal);
+}
+
+/* What I do as a three-column page. */
+@media (min-width: 900px) {
+  [data-theme='classic'] .focus-list {
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+  }
+  [data-theme='classic'] .focus-item {
+    padding: 0 28px;
+    border-left: 1px solid var(--line-2);
+  }
+  [data-theme='classic'] .focus-item:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+  [data-theme='classic'] .focus-item h2 {
+    font-size: clamp(28px, 2.6vw, 38px);
+  }
+}
+[data-theme='classic'] .focus-item li,
+[data-theme='classic'] .chip,
+[data-theme='classic'] .filters button,
+[data-theme='classic'] .hobby-tabs a {
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+  font-family: var(--sans);
+}
+[data-theme='classic'] .filters button.is-on {
+  background: var(--text);
+  color: var(--night);
+}
+/* The section index as a ruled paper tab strip. */
+[data-theme='classic'] .case-index-pills {
+  border-radius: 0;
+  border-color: var(--text);
+  background: var(--night);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 3px 3px 0 rgba(27, 25, 22, 0.12);
+}
+[data-theme='classic'] .case-index button {
+  border-radius: 0;
+}
+
+[data-theme='classic'] .row::before {
+  background: linear-gradient(90deg, rgba(155, 35, 53, 0.07), transparent 70%);
+}
+[data-theme='classic'] .row:hover .row-name {
+  font-style: italic;
+  color: var(--accent);
+}
+[data-theme='classic'] .row-star {
+  border-radius: 0;
+  transform: rotate(45deg);
+}
+
+[data-theme='classic'] .loop-word {
+  font: italic 20px var(--serif);
+  letter-spacing: 0;
+  text-transform: none;
+}
+[data-theme='classic'] .loop-intro {
+  font-family: var(--serif);
+  font-weight: 500;
+}
+[data-theme='classic'] .loop-intro .hl {
+  font-style: italic;
+}
+
+[data-theme='classic'] .masonry-item,
+[data-theme='classic'] .video-thumb {
+  border-radius: 0;
+  box-shadow: 0 1px 0 var(--line-2);
+}
+[data-theme='classic'] .masonry-item img,
+[data-theme='classic'] .video-thumb img,
+[data-theme='classic'] .wall-item img,
+[data-theme='classic'] .beyond-clip-thumb img {
+  filter: sepia(0.18) contrast(1.02);
+}
+[data-theme='classic'] .masonry-item span {
+  position: static;
+  background: none;
+  padding: 10px 0 0;
+  font: italic 17px var(--serif);
+  color: var(--text);
+}
+[data-theme='classic'] .masonry-item {
+  aspect-ratio: auto;
+  background: transparent;
+}
+
+/* Home's wall and gaming card, on paper: square corners, ink rules, serif. */
+[data-theme='classic'] :is(.wall-item, .beyond-clip-thumb) {
+  border-radius: 0;
+}
+[data-theme='classic'] .wall-item:is(:hover, :focus-visible) {
+  box-shadow: 8px 8px 0 rgba(27, 25, 22, 0.14);
+}
+[data-theme='classic'] .wall-item span {
+  font: italic 17px var(--serif);
+  background: linear-gradient(to top, rgba(27, 25, 22, 0.82), transparent);
+}
+[data-theme='classic'] .beyond-more .btn {
+  background: var(--night);
+}
+[data-theme='classic'] .beyond-play {
+  border-radius: 0;
+  border-color: var(--text);
+  background:
+    linear-gradient(115deg, color-mix(in srgb, var(--signal) 7%, transparent), transparent 45%, color-mix(in srgb, var(--accent) 7%, transparent)),
+    #f7f3ea;
+  box-shadow: 8px 8px 0 rgba(27, 25, 22, 0.12);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-theme='classic'] .beyond-play-tag {
+  font: italic 16px var(--serif);
+  letter-spacing: 0;
+  text-transform: none;
+}
+[data-theme='classic'] .beyond-play h3 {
+  font-family: var(--serif);
+  font-weight: 400;
+}
+[data-theme='classic'] .beyond-play-stats b {
+  font: 400 26px var(--serif);
+}
+[data-theme='classic'] .beyond-clip-title {
+  font: 16px/1.35 var(--sans);
+}
+[data-theme='classic'] .beyond-clip-thumb i {
+  border-radius: 0;
+}
+[data-theme='classic'] .beyond-clip:is(:hover, :focus-visible) .beyond-clip-title {
+  color: var(--accent);
+}
+
+[data-theme='classic'] .contact-mail {
+  font: italic 400 clamp(22px, 2.6vw, 36px) var(--serif);
+}
+[data-theme='classic'] .form input,
+[data-theme='classic'] .form textarea {
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+  border: 0;
+  border-bottom: 1px solid var(--text);
+  padding: 10px 2px;
+  font-size: 19px;
+}
+[data-theme='classic'] .form label span {
+  font: italic 15px var(--serif);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Case studies read like a feature article. */
+[data-theme='classic'] .story-grid {
+  border-radius: 0;
+  background: var(--line-2);
+  border-color: var(--text);
+}
+[data-theme='classic'] .story-cell {
+  background: var(--night);
+  backdrop-filter: none;
+}
+[data-theme='classic'] .story-cell span {
+  font: italic 16px var(--serif);
+  color: var(--accent);
+}
+[data-theme='classic'] .case-ai {
+  border-radius: 0;
+  background: var(--surface);
+  border: 1px solid var(--text);
+  backdrop-filter: none;
+}
+[data-theme='classic'] .case-lede {
+  font-family: var(--serif);
+}
+[data-theme='classic'] .case-lede::first-letter {
+  float: left;
+  font: 400 64px/0.85 var(--serif);
+  padding: 4px 8px 0 0;
+  color: var(--accent);
+}
+[data-theme='classic'] .feature-list li::before {
+  content: '—';
+  width: auto;
+  height: auto;
+  background: none;
+  top: 13px;
+  color: var(--accent);
+}
+[data-theme='classic'] .loop-row > div {
+  background: transparent;
+  border-radius: 0;
+}
+[data-theme='classic'] .loop-row b,
+[data-theme='classic'] .stack-row b,
+[data-theme='classic'] .case-meta dt,
+[data-theme='classic'] .back,
+[data-theme='classic'] .coders-label {
+  font: italic 15px var(--serif);
+  letter-spacing: 0;
+  text-transform: none;
+}
+[data-theme='classic'] :is(.coder, .tool-areas button) {
+  border-radius: 0;
+  background: transparent;
+}
+/* Classic: no glow, an ink ring that turns slowly. */
+[data-theme='classic'] .coder:is(:hover, :focus-visible, .is-hot) {
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--brand) 35%, transparent);
+}
+[data-theme='classic'] .coder-badge::after {
+  background: var(--surface);
+}
+[data-theme='classic'] .cloud button {
+  font-family: var(--serif);
+  letter-spacing: -0.01em;
+}
+[data-theme='classic'] .cloud .is-hot {
+  color: var(--accent);
+  font-style: italic;
+}
+[data-theme='classic'] .result b {
+  color: var(--accent);
+}
+[data-theme='classic'] .footer {
+  background: none;
+  border-top: 3px double var(--text);
+}
+[data-theme='classic'] .footer-base {
+  font: italic 14px var(--serif);
+}
+
+/* SyncBot as a letter on paper; the launcher is a wax seal. */
+/* A paper button ringed in ink, so SyncBot shows in its own ink and red. */
+[data-theme='classic'] .agent-launcher {
+  background: conic-gradient(from var(--spin), var(--accent), var(--signal), var(--text), var(--accent));
+  border: 0;
+  box-shadow: 3px 3px 0 rgba(27, 25, 22, 0.18);
+}
+[data-theme='classic'] .agent-launcher::before {
+  background: #f7f3ea;
+}
+[data-theme='classic'] .agent-launcher::after {
+  opacity: 0.3;
+}
+[data-theme='classic'] .agent-launcher-glow {
+  display: none;
+}
+[data-theme='classic'] .agent-is-panel,
+[data-theme='classic'] .agent-hello,
+[data-theme='classic'] .picker-menu {
+  background: #f7f3ea;
+  border: 1px solid var(--text);
+  border-radius: 2px;
+  box-shadow: 8px 8px 0 rgba(27, 25, 22, 0.12);
+  backdrop-filter: none;
+}
+/* Plain paper, the same as the full view: no ruled lines behind the chat. */
+[data-theme='classic'] .agent-is-panel {
+  background: #f3eee4;
+}
+[data-theme='classic'] .agent-is-panel::before {
+  display: none;
+}
+[data-theme='classic'] .agent-is-full {
+  background: rgba(243, 238, 228, 0.97);
+}
+[data-theme='classic'] .agent-side {
+  background: #ebe4d6;
+}
+[data-theme='classic'] :is(.agent-new, .agent-history-item, .agent-side) {
+  border-radius: 0;
+}
+[data-theme='classic'] .agent-new {
+  border-color: var(--text);
+  background: transparent;
+}
+[data-theme='classic'] .agent-new:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+[data-theme='classic'] .agent-history-item.is-on::before {
+  background: var(--accent);
+  border-radius: 0;
+}
+[data-theme='classic'] .agent-quota-top b {
+  color: var(--accent);
+}
+[data-theme='classic'] .agent-usage-you {
+  border-radius: 0;
+  border-color: var(--text);
+  background: transparent;
+  color: var(--text);
+}
+[data-theme='classic'] .agent-id b,
+[data-theme='classic'] .agent-empty h3,
+[data-theme='classic'] .agent-side-head {
+  font-family: var(--serif);
+  font-weight: 500;
+}
+[data-theme='classic'] .msg-bubble {
+  background: #e9e1cf;
+  border-color: transparent;
+  border-radius: 2px;
+  font-style: italic;
+}
+[data-theme='classic'] .msg-avatar {
+  background: transparent;
+  border-color: var(--line-2);
+}
+[data-theme='classic'] .md {
+  color: var(--text);
+  font-size: 17px;
+}
+[data-theme='classic'] .md strong {
+  color: var(--text);
+}
+[data-theme='classic'] .md code,
+[data-theme='classic'] .md-code {
+  background: #ebe4d6;
+}
+[data-theme='classic'] .composer,
+[data-theme='classic'] .agent-suggest button,
+[data-theme='classic'] .agent-new,
+[data-theme='classic'] .msg-followups button,
+[data-theme='classic'] .composer-chip {
+  border-radius: 2px;
+  background: transparent;
+}
+[data-theme='classic'] .composer {
+  border-color: var(--text);
+  background: #fbf8f1;
+}
+[data-theme='classic'] .composer-send {
+  border-radius: 2px;
+}
+
+/* Classic: the six steps as ruled boxes. */
+[data-theme='classic'] .steps li {
+  border-radius: 0;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  border-color: var(--line-2);
+}
+/* Paper has no glass: What I do stays ruled columns. */
+[data-theme='classic'] .focus-item {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+[data-theme='classic'] .steps li:hover {
+  border-color: var(--accent);
+}
+[data-theme='classic'] .steps b {
+  font: 500 19px var(--serif);
+}
+[data-theme='classic'] .focus-item h3 {
+  font-size: clamp(24px, 2.2vw, 32px);
+}
+
+/* ===================================================== RETRO: console */
+/* Sweetie-16 inspired: navy, cyan, gold, sky and periwinkle. No red, no green.
+   One clean mono face, crisp square frames, smooth motion. */
+
+html[data-theme='retro'] {
+  --night: #1a1c2c;
+  --surface: #262b44;
+  --raise: #333c57;
+  --line: rgba(244, 244, 244, 0.14);
+  --line-2: rgba(244, 244, 244, 0.28);
+  --text: #f4f4f4;
+  --soft: #eef2f7;
+  --dim: #c4d6e2;
+  --faint: #9fb4c8;
+  --signal: #73eff7;
+  --signal-2: #73eff7;
+  --signal-soft: rgba(115, 239, 247, 0.14);
+  --accent: #ffcd75;
+  --accent-soft: rgba(255, 205, 117, 0.14);
+  --gold: #ffcd75;
+  --sky: #41a6f6;
+  --peri: #a3a7ff;
+  --ink: #12131f;
+  --pixel: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --display: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --sans: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* A crisp 2px square frame, drawn as a shadow so it takes no room. */
+  --px: 0 0 0 2px var(--line-2);
+  --px-on: 0 0 0 2px var(--signal);
+}
+[data-theme='retro'] body {
+  font-size: 15.5px;
+  line-height: 1.65;
+}
+/* Square scrollbar thumbs, the page's and the chat's alike. */
+[data-theme='retro'] ::-webkit-scrollbar-thumb {
+  border-radius: 0;
+}
+[data-theme='retro'] ::selection {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+/* A soft CRT: fine scanlines and dark edges, nothing that fights the text. */
+[data-theme='retro'] .grain {
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 3px, rgba(0, 0, 0, 0.12) 3px 4px),
+    radial-gradient(120% 95% at 50% 45%, transparent 60%, rgba(0, 0, 0, 0.5));
+}
+
+/* --- type: one mono face, bold for headings */
+[data-theme='retro'] :is(h1, h2, h3, .row-name, .next-name, .number b, .result b, .thesis-text, .contact-title,
+    .nav-brand, .nav-sheet-label, .hobby-tabs b, .gaming-stats b, .agent-id b, .agent-empty h3, .agent-side-head,
+    .steps b, .loop-word, .contact-mail) {
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+[data-theme='retro'] :is(.kicker, .btn, .filters button, .picker-button,
+    .steps-n, .focus-n, .row-n, .timeline-when, .case-meta dt, .back, .stack-row b, .coders-label,
+    .story-cell span, .loop-row b, .form label span, .footer-base) {
+  font-family: var(--pixel);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+/*
+ * Mono letters are wide (0.6em each, against about 0.38em in the other
+ * looks), so the same point size would run twice as far. The sizes here make
+ * a heading take the same room as it does in the other looks.
+ */
+[data-theme='retro'] h1 {
+  font-size: clamp(30px, 4.85vw, 74px);
+  line-height: 1.08;
+}
+/*
+ * The headline breaks where the other looks break it: "I build living
+ * tools: / software with AI at / its core." (21 characters to a line).
+ */
+[data-theme='retro'] .hero-title {
+  max-width: 21.6ch;
+  font-size: clamp(30px, 4.6vw, 70px);
+}
+[data-theme='retro'] h2 {
+  font-size: clamp(26px, 3.1vw, 44px);
+  line-height: 1.14;
+}
+[data-theme='retro'] h3 {
+  color: var(--gold);
+}
+
+/* --- section labels: a console prompt */
+[data-theme='retro'] .kicker {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--gold);
+}
+[data-theme='retro'] .kicker::before {
+  content: '>';
+  width: auto;
+  height: auto;
+  background: none;
+  opacity: 1;
+  color: var(--signal);
+}
+
+/* --- buttons and controls: square, framed, pressable */
+[data-theme='retro'] .btn {
+  height: 46px;
+  border-radius: 0;
+  font-size: 12.5px;
+  box-shadow: var(--px);
+  margin: 3px;
+  transition:
+    background 0.25s,
+    color 0.25s,
+    box-shadow 0.25s,
+    transform 0.15s var(--ease);
+}
+[data-theme='retro'] .btn-solid {
+  background: var(--signal);
+  color: var(--ink);
+  box-shadow: 0 0 0 2px var(--signal), 4px 4px 0 0 rgba(0, 0, 0, 0.35);
+}
+[data-theme='retro'] .btn-solid:hover {
+  background: var(--gold);
+  box-shadow: 0 0 0 2px var(--gold), 4px 4px 0 0 rgba(0, 0, 0, 0.35);
+}
+[data-theme='retro'] .btn:active {
+  transform: translate(3px, 3px) !important;
+}
+[data-theme='retro'] .btn-ghost {
+  background: var(--night);
+  backdrop-filter: none;
+  border: 0;
+}
+[data-theme='retro'] .btn-ghost:hover {
+  box-shadow: var(--px-on);
+  color: var(--signal);
+}
+
+/* Retro keeps its solid pixel bar, not the glass wash. */
+[data-theme='retro'] .nav::before {
+  display: none;
+}
+[data-theme='retro'] .nav.is-scrolled {
+  background: var(--night);
+  backdrop-filter: none;
+  border-bottom: 3px solid var(--surface);
+}
+/* The corner panel as a fine pixel staircase. */
+[data-theme='retro'] .nav-corner {
+  top: 0;
+  left: 0;
+  width: 208px;
+  height: 208px;
+  border: 0;
+  border-radius: 0;
+  transform: none;
+  box-shadow: none;
+  background: var(--surface);
+  clip-path: polygon(0 0, 208px 0, 208px 4px, 204px 4px, 204px 8px, 200px 8px, 200px 12px, 196px 12px, 196px 16px, 192px 16px, 192px 20px, 188px 20px, 188px 24px, 184px 24px, 184px 28px, 180px 28px, 180px 32px, 176px 32px, 176px 36px, 172px 36px, 172px 40px, 168px 40px, 168px 44px, 164px 44px, 164px 48px, 160px 48px, 160px 52px, 156px 52px, 156px 56px, 152px 56px, 152px 60px, 148px 60px, 148px 64px, 144px 64px, 144px 68px, 140px 68px, 140px 72px, 136px 72px, 136px 76px, 132px 76px, 132px 80px, 128px 80px, 128px 84px, 124px 84px, 124px 88px, 120px 88px, 120px 92px, 116px 92px, 116px 96px, 112px 96px, 112px 100px, 108px 100px, 108px 104px, 104px 104px, 104px 108px, 100px 108px, 100px 112px, 96px 112px, 96px 116px, 92px 116px, 92px 120px, 88px 120px, 88px 124px, 84px 124px, 84px 128px, 80px 128px, 80px 132px, 76px 132px, 76px 136px, 72px 136px, 72px 140px, 68px 140px, 68px 144px, 64px 144px, 64px 148px, 60px 148px, 60px 152px, 56px 152px, 56px 156px, 52px 156px, 52px 160px, 48px 160px, 48px 164px, 44px 164px, 44px 168px, 40px 168px, 40px 172px, 36px 172px, 36px 176px, 32px 176px, 32px 180px, 28px 180px, 28px 184px, 24px 184px, 24px 188px, 20px 188px, 20px 192px, 16px 192px, 16px 196px, 12px 196px, 12px 200px, 8px 200px, 8px 204px, 4px 204px, 4px 208px, 0px 208px, 0 208px);
+  animation: nav-corner-px 0.8s var(--ease) both;
+}
+@keyframes nav-corner-px {
+  from {
+    transform: translate(-208px, -208px);
+  }
+}
+@media (max-width: 900px) {
+  [data-theme='retro'] .nav-corner {
+    width: 126px;
+    height: 126px;
+    clip-path: polygon(0 0, 126px 0, 126px 3px, 123px 3px, 123px 6px, 120px 6px, 120px 9px, 117px 9px, 117px 12px, 114px 12px, 114px 15px, 111px 15px, 111px 18px, 108px 18px, 108px 21px, 105px 21px, 105px 24px, 102px 24px, 102px 27px, 99px 27px, 99px 30px, 96px 30px, 96px 33px, 93px 33px, 93px 36px, 90px 36px, 90px 39px, 87px 39px, 87px 42px, 84px 42px, 84px 45px, 81px 45px, 81px 48px, 78px 48px, 78px 51px, 75px 51px, 75px 54px, 72px 54px, 72px 57px, 69px 57px, 69px 60px, 66px 60px, 66px 63px, 63px 63px, 63px 66px, 60px 66px, 60px 69px, 57px 69px, 57px 72px, 54px 72px, 54px 75px, 51px 75px, 51px 78px, 48px 78px, 48px 81px, 45px 81px, 45px 84px, 42px 84px, 42px 87px, 39px 87px, 39px 90px, 36px 90px, 36px 93px, 33px 93px, 33px 96px, 30px 96px, 30px 99px, 27px 99px, 27px 102px, 24px 102px, 24px 105px, 21px 105px, 21px 108px, 18px 108px, 18px 111px, 15px 111px, 15px 114px, 12px 114px, 12px 117px, 9px 117px, 9px 120px, 6px 120px, 6px 123px, 3px 123px, 3px 126px, 0px 126px, 0 126px);
+  }
+}
+[data-theme='retro'] .nav-links a {
+  font: 500 16px var(--display);
+  color: var(--soft);
+}
+[data-theme='retro'] .nav-links a::after {
+  height: 3px;
+  bottom: -8px;
+  background: var(--signal);
+}
+[data-theme='retro'] :is(.theme-button, .nav-menu) {
+  border-radius: 0;
+  border: 0;
+  box-shadow: var(--px);
+  background: var(--night);
+  margin: 0 3px;
+}
+[data-theme='retro'] .theme-button {
+  color: var(--gold);
+}
+[data-theme='retro'] .theme-button:hover {
+  transform: none;
+  color: var(--signal);
+}
+[data-theme='retro'] .nav-sheet {
+  background: var(--night);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-theme='retro'] .nav-sheet-links a {
+  border-bottom: 3px solid var(--surface);
+}
+[data-theme='retro'] .nav-sheet-links a:first-child {
+  border-top: 3px solid var(--surface);
+}
+[data-theme='retro'] .nav-sheet-label {
+  font: 500 clamp(24px, 7vw, 34px) var(--display);
+  letter-spacing: 0;
+}
+[data-theme='retro'] .nav-sheet-num {
+  font-size: 12.5px;
+  color: var(--gold);
+}
+[data-theme='retro'] .nav-sheet-links svg {
+}
+
+/* --- hero */
+[data-theme='retro'] .hero-roles {
+  font: 500 18px var(--display);
+  color: var(--signal);
+}
+[data-theme='retro'] .roles::after {
+  width: 10px;
+  background: var(--signal);
+}
+[data-theme='retro'] .hero-intro {
+  font-size: 16px;
+  line-height: 1.7;
+}
+/* Retro: thick square chevrons in gold and cyan that move in pixel steps. */
+[data-theme='retro'] .chevron {
+  --cue-1: var(--gold);
+  --cue-2: var(--signal);
+  --cue-3: var(--accent);
+}
+[data-theme='retro'] .chevron i {
+  border-width: 0 5px 5px 0;
+  filter: none;
+  animation-timing-function: steps(3), steps(4), steps(4);
+}
+[data-theme='retro'] .scroll-cue:hover .chevron i {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--gold) 60%, transparent));
+}
+/* Retro: a square pixel-bordered button; the progress fills its border in gold and cyan. */
+[data-theme='retro'] .preview-ctl {
+  --ring-a: var(--gold);
+  --ring-b: var(--signal);
+  border-radius: 0;
+  overflow: visible;
+  background: var(--night);
+  box-shadow: var(--px);
+  margin-left: 3px;
+  margin-right: -13px;
+  color: var(--gold);
+}
+[data-theme='retro'] .preview-ctl.is-running {
+  background: var(--night);
+}
+[data-theme='retro'] .preview-ring-track {
+  stroke: none;
+}
+[data-theme='retro'] .preview-ring-run {
+  stroke-width: 3;
+  stroke-linecap: butt;
+}
+[data-theme='retro'] .preview-ctl.is-running .preview-toggle {
+  color: var(--gold);
+}
+[data-theme='retro'] .preview-toggle:hover {
+  color: var(--signal);
+}
+[data-theme='retro'] .preview-rate {
+  font: 400 10px var(--pixel);
+  color: var(--signal);
+}
+
+/* --- thesis and numbers (player stats) */
+[data-theme='retro'] .thesis-text {
+  font-size: clamp(28px, 3.8vw, 54px);
+  line-height: 1.15;
+}
+[data-theme='retro'] .thesis-text .w {
+  color: #5d6a8c;
+}
+[data-theme='retro'] .thesis-text .w.lit {
+  color: var(--text);
+}
+[data-theme='retro'] .thesis-text .w.hl.lit {
+  color: var(--signal);
+}
+[data-theme='retro'] .numbers {
+  border-top: 3px solid var(--surface);
+}
+[data-theme='retro'] .number b {
+  color: var(--gold);
+}
+[data-theme='retro'] .number em {
+  color: var(--signal);
+}
+[data-theme='retro'] .number::after {
+  content: '';
+  display: block;
+  height: 10px;
+  margin-top: 12px;
+  background: repeating-linear-gradient(90deg, var(--sky) 0 9px, transparent 9px 12px);
+}
+
+/* --- lists and rows */
+[data-theme='retro'] :is(.steps, .rows, .timeline, .plain-list, .arch-list, .stack-list, .focus-list) {
+  border-top: 3px solid var(--surface);
+}
+[data-theme='retro'] :is(.row, .timeline > li, .plain-list li, .feature-list li, .built-item, .arch-row, .stack-row) {
+  border-bottom: 3px dotted var(--surface);
+}
+[data-theme='retro'] .focus-item {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+[data-theme='retro'] .focus-item + .focus-item {
+  border-left: 3px dotted var(--surface);
+}
+[data-theme='retro'] :is(.steps-n, .focus-n, .row-n, .timeline-when) {
+  font-size: 12.5px;
+  color: var(--sky);
+}
+[data-theme='retro'] .steps li {
+  border-radius: 0;
+  border: 0;
+  box-shadow: var(--px);
+  background: var(--surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  margin: 3px;
+}
+[data-theme='retro'] .steps li:hover {
+  box-shadow: var(--px-on);
+  translate: none;
+}
+[data-theme='retro'] .steps b {
+  color: var(--gold);
+}
+
+[data-theme='retro'] :is(.chip, .ask-chips button, .filters button, .hobby-tabs a) {
+  border-radius: 0;
+  border: 0;
+  box-shadow: var(--px);
+  background: var(--night);
+  backdrop-filter: none;
+  margin: 3px;
+}
+[data-theme='retro'] .filters button {
+  font-size: 12.5px;
+}
+/* The section index as a pixel panel. */
+[data-theme='retro'] .case-index-pills {
+  border-radius: 0;
+  border: 0;
+  padding: 6px;
+  background: var(--surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--px);
+}
+[data-theme='retro'] .case-index button {
+  border-radius: 0;
+  border: 0;
+  font-size: 12.5px;
+}
+[data-theme='retro'] .case-index button.is-on {
+  background: var(--signal);
+  color: var(--ink);
+}
+[data-theme='retro'] .filters button.is-on {
+  background: var(--signal);
+  color: var(--ink);
+  box-shadow: var(--px-on);
+}
+[data-theme='retro'] :is(.ask-chips button, .hobby-tabs a):hover {
+  box-shadow: var(--px-on);
+  color: var(--signal);
+  transform: none;
+}
+
+/* Project rows as a game menu. */
+[data-theme='retro'] .row::before {
+  background: var(--surface);
+  transform: none;
+  opacity: 0;
+}
+[data-theme='retro'] .row:hover::before {
+  opacity: 1;
+}
+[data-theme='retro'] .row:hover .row-main {
+  transform: none;
+}
+[data-theme='retro'] .row:hover .row-name {
+  color: var(--signal);
+}
+[data-theme='retro'] .row:hover .row-name::before {
+  content: '> ';
+  color: var(--gold);
+}
+[data-theme='retro'] :is(.row-go, .next-go) {
+  display: none;
+}
+[data-theme='retro'] .row-star {
+  border-radius: 0;
+  background: var(--gold);
+}
+[data-theme='retro'] .loop-word.k3 {
+  color: var(--gold);
+}
+[data-theme='retro'] :is(.coder, .tool-areas button) {
+  border-radius: 0;
+  border: 0;
+  box-shadow: var(--px);
+}
+[data-theme='retro'] .cloud button {
+  font-family: var(--display);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+[data-theme='retro'] .loop-word {
+  font-size: 18px;
+}
+@media (max-width: 760px) {
+  [data-theme='retro'] .loop-steps {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+}
+[data-theme='retro'] .loop-intro {
+  font-weight: 500;
+  font-size: clamp(26px, 3.6vw, 54px);
+  letter-spacing: 0;
+}
+
+/* --- pictures */
+[data-theme='retro'] :is(.masonry-item, .video-thumb) {
+  border-radius: 0;
+  box-shadow: var(--px);
+  margin: 3px;
+}
+[data-theme='retro'] :is(.masonry-item, .video-thumb, .wall-item, .beyond-clip-thumb) img {
+}
+[data-theme='retro'] :is(.wall-item, .beyond-clip-thumb, .beyond-clip-thumb i, .beyond-play) {
+  border-radius: 0;
+}
+[data-theme='retro'] .wall-item {
+}
+[data-theme='retro'] .beyond-wall {
+  padding: 6px;
+  margin: -6px;
+}
+[data-theme='retro'] :is(.wall-item, .beyond-clip-thumb) {
+  box-shadow: var(--px);
+}
+[data-theme='retro'] .wall-item:is(:hover, :focus-visible) {
+  box-shadow: var(--px-on);
+}
+[data-theme='retro'] .beyond-play {
+  border: 0;
+  background: var(--ink);
+  box-shadow:
+    var(--px),
+    4px 4px 0 0 rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-theme='retro'] :is(.beyond-play-tag, .beyond-play h3, .beyond-play-stats b) {
+  font-family: var(--display);
+}
+[data-theme='retro'] .beyond-play-tag {
+  color: var(--gold);
+}
+[data-theme='retro'] .beyond-clip-thumb i {
+  color: var(--ink);
+  background: var(--gold);
+}
+
+/* --- contact */
+[data-theme='retro'] .contact-title {
+  font-size: clamp(40px, 6.4vw, 96px);
+  line-height: 1.04;
+}
+[data-theme='retro'] .contact-mail {
+  color: var(--gold);
+}
+[data-theme='retro'] .form input,
+[data-theme='retro'] .form textarea {
+  border-radius: 0;
+  border: 0;
+  box-shadow: var(--px);
+  background: var(--ink);
+  backdrop-filter: none;
+  margin: 3px 0;
+}
+[data-theme='retro'] .form input:focus,
+[data-theme='retro'] .form textarea:focus {
+  box-shadow: var(--px-on);
+  background: var(--ink);
+}
+[data-theme='retro'] .form label span {
+  font-size: 12.5px;
+  color: var(--gold);
+}
+
+/* --- case studies */
+[data-theme='retro'] .story-grid {
+  border-radius: 0;
+  border: 0;
+  gap: 14px;
+  background: none;
+  overflow: visible;
+}
+[data-theme='retro'] :is(.story-cell, .case-ai, .loop-row > div) {
+  border-radius: 0;
+  border: 0;
+  background: var(--surface);
+  box-shadow: var(--px);
+  margin: 3px;
+  backdrop-filter: none;
+}
+[data-theme='retro'] :is(.story-cell span, .case-meta dt, .back, .stack-row b, .coders-label, .loop-row b) {
+  font-size: 12.5px;
+  color: var(--gold);
+}
+[data-theme='retro'] .feature-list li::before {
+  content: '■';
+  width: auto;
+  height: auto;
+  background: none;
+  top: 13px;
+  color: var(--signal);
+  font-size: 12px;
+}
+[data-theme='retro'] .result b {
+  color: var(--signal);
+}
+[data-theme='retro'] .cloud .is-hot {
+  color: var(--gold);
+}
+/* Retro: square pills. */
+[data-theme='retro'] .coder-badge,
+[data-theme='retro'] .coder-badge::before,
+[data-theme='retro'] .coder-badge::after {
+  border-radius: 0;
+}
+[data-theme='retro'] .footer {
+  background: var(--night);
+  border-top: 3px solid var(--surface);
+}
+[data-theme='retro'] .footer-base {
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+/* --- SyncBot as a dialog box; the launcher a pixel robot */
+[data-theme='retro'] .agent-launcher {
+  border-radius: 0;
+  background: conic-gradient(from var(--spin), var(--gold), var(--signal), var(--accent), var(--gold));
+  border: 0;
+  box-shadow: 4px 4px 0 0 rgba(0, 0, 0, 0.35);
+  animation-timing-function: steps(12);
+}
+[data-theme='retro'] .agent-launcher::before {
+  inset: 3px;
+  background: var(--surface);
+}
+[data-theme='retro'] .agent-launcher::after {
+  filter: blur(8px);
+  opacity: 0.45;
+}
+[data-theme='retro'] .agent-launcher-glow {
+  display: none;
+}
+[data-theme='retro'] .agent-launcher-label {
+  background: none;
+  color: var(--gold);
+  font: 500 13px var(--pixel);
+}
+[data-theme='retro'] :is(.agent-is-panel, .agent-hello, .picker-menu) {
+  border-radius: 0;
+  border: 0;
+  background: var(--ink);
+  box-shadow:
+    var(--px-on),
+    0 0 0 9px var(--surface),
+    4px 4px 0 0 rgba(0, 0, 0, 0.35);
+  backdrop-filter: none;
+}
+[data-theme='retro'] .agent-is-panel {
+  margin: 0 10px 10px 0;
+}
+[data-theme='retro'] .agent-is-panel::before {
+  display: none;
+}
+[data-theme='retro'] .agent-is-full {
+  background: var(--ink);
+}
+[data-theme='retro'] .agent-side {
+  background: var(--night);
+  border-right: 3px solid var(--surface);
+}
+[data-theme='retro'] :is(.agent-new, .agent-history-item, .agent-side, .agent-history-item.is-on::before) {
+  border-radius: 0;
+}
+[data-theme='retro'] .agent-new {
+  border: 0;
+  box-shadow: var(--px);
+  background: var(--surface);
+  color: var(--gold);
+}
+[data-theme='retro'] .agent-history-item.is-on::before {
+  background: var(--gold);
+}
+[data-theme='retro'] :is(.agent-quota i, .agent-quota i::after) {
+  border-radius: 0;
+}
+[data-theme='retro'] .agent-quota-top b {
+  color: var(--gold);
+}
+[data-theme='retro'] .agent-usage-you {
+  border-radius: 0;
+  border: 0;
+  box-shadow: var(--px);
+  background: var(--surface);
+  color: var(--gold);
+}
+[data-theme='retro'] .agent-head {
+  border-bottom: 3px solid var(--surface);
+}
+[data-theme='retro'] :is(.agent-id b, .agent-side-head) {
+  font-size: 18px;
+  color: var(--gold);
+}
+[data-theme='retro'] .agent-hello b {
+  font-family: var(--display);
+  color: var(--gold);
+}
+[data-theme='retro'] .picker-button {
+  font-size: 12.5px;
+}
+[data-theme='retro'] .agent-empty h3 {
+  font-size: 24px;
+  color: var(--signal);
+}
+[data-theme='retro'] .msg-bubble {
+  border-radius: 0;
+  background: var(--surface);
+  border: 0;
+  box-shadow: 0 0 0 3px var(--sky);
+}
+[data-theme='retro'] .msg-avatar {
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+}
+[data-theme='retro'] .md {
+  color: var(--text);
+}
+[data-theme='retro'] .md strong {
+  color: var(--gold);
+}
+[data-theme='retro'] .md li::marker {
+  color: var(--signal);
+}
+[data-theme='retro'] :is(.md-code, .md-table, .md-chip) {
+  border-radius: 0;
+}
+[data-theme='retro'] .caret {
+  width: 10px;
+  border-radius: 0;
+}
+[data-theme='retro'] :is(.composer, .agent-suggest button, .agent-new, .msg-followups button, .composer-chip, .msg-sources a) {
+  border-radius: 0;
+  border: 0;
+  box-shadow: 0 0 0 2px var(--line-2);
+  background: var(--ink);
+}
+[data-theme='retro'] .composer {
+  box-shadow: var(--px);
+  margin: 3px;
+}
+[data-theme='retro'] .composer:focus-within {
+  box-shadow: var(--px-on);
+}
+[data-theme='retro'] .mic-bars i {
+  border-radius: 0;
+}
+[data-theme='retro'] .composer-send {
+  border-radius: 0;
+  background: var(--signal);
+  color: var(--ink);
+}
+[data-theme='retro'] :is(.agent-suggest button, .msg-followups button):hover {
+  box-shadow: 0 0 0 2px var(--signal);
+  color: var(--signal);
+}
+[data-theme='retro'] .agent-quota i::after {
+  background: repeating-linear-gradient(90deg, var(--signal) 0 6px, transparent 6px 8px);
+}
+[data-theme='retro'] :is(.agent-spent, .humancheck-host.is-asking) {
+  border-radius: 0;
+  border: 0;
+  box-shadow: var(--px);
+}
+[data-theme='classic'] :is(.agent-spent, .humancheck-host.is-asking) {
+  border-radius: 0;
+  border-color: var(--text);
+}
+/* The compact side panel, in the looks that set their own sizes. */
+@media (min-width: 761px) {
+  [data-theme='classic'] .agent-is-panel .md {
+    font-size: 15px;
+  }
+  [data-theme='classic'] .agent-is-panel .agent-id b {
+    font-size: 17px;
+  }
+  [data-theme='classic'] .agent-is-panel .agent-empty h3 {
+    font-size: 21px;
+  }
+  [data-theme='retro'] .agent-is-panel .agent-id b {
+    font-size: 15px;
+  }
+  [data-theme='retro'] .agent-is-panel .agent-empty h3 {
+    font-size: 19px;
+  }
+}
+
+/* -------------------------------------- phone reading panes, per theme */
+
+/* Classic: sheets of paper laid over the drawing, square and ruled. */
+[data-theme='classic'] {
+  --glass: color-mix(in srgb, var(--night) var(--glass-tint), transparent);
+  --glass-blur: blur(1.5px);
+  --glass-radius: 0;
+}
+/* Retro: solid pixel panels, as everywhere else in that theme. */
+[data-theme='retro'] {
+  /* The staircase wedge: 208px (126px on a phone). */
+  --brand-x: 47px;
+  --brand-y: 48px;
+  --glass: color-mix(in srgb, var(--night) var(--glass-tint), transparent);
+  --glass-blur: none;
+  --glass-radius: 0;
+}
+@media (max-width: 900px) {
+  [data-theme='retro'] {
+    --brand-x: 27px;
+    --brand-y: 28px;
+    /* Crisp pixel particles read as noise through thin glass: near-solid
+       panes, so only a soft glow of the logo shows behind the text. */
+    --glass: color-mix(in srgb, var(--night) 88%, transparent);
+    --glass-blur: blur(4px);
+    /* Text outside the panes: a tight, dense halo, near solid around the letters. */
+    --halo:
+      0 0 1px var(--night),
+      0 0 2px var(--night),
+      0 0 3px var(--night),
+      0 0 5px var(--night),
+      0 0 8px var(--night),
+      0 0 12px var(--night),
+      0 0 18px var(--night),
+      0 0 28px color-mix(in srgb, var(--night) 85%, transparent);
+  }
+  /* On a phone the shapes stand behind the words: solid pixels, toned down. */
+  [data-theme='retro'] .stage {
+    opacity: 0.55;
+  }
+  [data-theme='retro'] :is(.rows, .timeline, .about-text, .plain-list, .research, .principles ol, .video, .hero-copy),
+  [data-theme='retro'] .case-block:not(#story) {
+    border: 0;
+    box-shadow: var(--px);
+  }
+}
+
+/* --- photo viewer: ink room for paper, square pixel chips for retro */
+[data-theme='classic'] .viewer {
+  --v-bg: rgba(27, 25, 22, 0.95);
+  --v-fg: #f3eee4;
+  --v-dim: rgba(243, 238, 228, 0.7);
+  --v-line: rgba(243, 238, 228, 0.22);
+  --v-chip: rgba(27, 25, 22, 0.8);
+}
+[data-theme='classic'] .viewer :is(.viewer-tools, .viewer-step, .viewer-strip button, .viewer-img) {
+  border-radius: 0;
+}
+[data-theme='classic'] .viewer-tools :is(button, a) {
+  border-radius: 0;
+}
+[data-theme='classic'] .viewer-caption {
+  font: italic 19px var(--serif);
+}
+[data-theme='classic'] .viewer :is(.viewer-tools :is(button, a):hover:not(:disabled), .viewer-step:hover) {
+  color: #e8a4ae;
+  border-color: #e8a4ae;
+}
+[data-theme='classic'] .viewer-strip button.is-on {
+  outline-color: #e8a4ae;
+}
+[data-theme='retro'] .viewer {
+  --v-bg: rgba(18, 19, 31, 0.97);
+  --v-chip: var(--night);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-theme='retro'] .viewer :is(.viewer-tools, .viewer-tools :is(button, a), .viewer-step, .viewer-strip button, .viewer-img) {
+  border-radius: 0;
+}
+[data-theme='retro'] .viewer :is(.viewer-tools, .viewer-step) {
+  border: 0;
+  box-shadow: var(--px);
+}
+[data-theme='retro'] .viewer-step:hover {
+  box-shadow: var(--px-on);
+}
+[data-theme='retro'] :is(.viewer-count, .viewer-zoom, .viewer-caption) {
+  font-family: var(--display);
+}
+
+/* Classic: back to top as a paper button in ink, like SyncBot's. */
+[data-theme='classic'] .scroll-top {
+  background: #f7f3ea;
+  border-color: var(--text);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 3px 3px 0 rgba(27, 25, 22, 0.18);
+}
+[data-theme='classic'] .scroll-top.is-shown:is(:hover, :focus-visible) {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+/* Retro: a square pixel button in gold, like SyncBot's. */
+[data-theme='retro'] .scroll-top {
+  border-radius: 0;
+  border: 0;
+  color: var(--gold);
+  background: var(--surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow:
+    var(--px),
+    4px 4px 0 0 rgba(0, 0, 0, 0.35);
+}
+[data-theme='retro'] .scroll-top.is-shown:is(:hover, :focus-visible) {
+  color: var(--signal);
+}
+[data-theme='retro'] .scroll-top:hover svg {
+  transform: translateY(-3px);
+  transition-timing-function: steps(2);
+}
+
+/* Classic: a square in ink; the progress is drawn in red and teal over the rule. */
+[data-theme='classic'] .preview-ctl {
+  --ring-a: var(--accent);
+  --ring-b: var(--signal);
+  border-radius: 0;
+  color: var(--text);
+}
+[data-theme='classic'] .preview-ctl.is-running {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+[data-theme='classic'] .preview-ctl {
+  box-shadow: inset 0 0 0 1px var(--text);
+}
+[data-theme='classic'] .preview-ring-run {
+  stroke-linecap: butt;
+}
+[data-theme='classic'] .preview-toggle:hover {
+  color: var(--accent);
+}
+[data-theme='classic'] .preview-rate {
+  font: italic 600 14px var(--serif);
+  color: var(--accent);
+}
+
+/* A project's page, in the classic look: paper cards ruled in ink. */
+[data-theme='classic'] :is(.sw-spec, .sw-layer, .sw-problem, .sw-shot, .sw-outcome) {
+  border-radius: 0;
+}
+[data-theme='classic'] :is(.sw-spec, .sw-layer, .sw-problem) {
+  background: #f7f3ea;
+  border-color: var(--line-2);
+}
+[data-theme='classic'] :is(.sw-num, .sw-problem-n, .sw-layer h3, .sw-facts dt) {
+  color: var(--accent);
+}
+[data-theme='classic'] .sw-pipeline li::before {
+  border-radius: 0;
+  border-color: var(--text);
+  background: #f7f3ea;
+  color: var(--text);
+}
+[data-theme='classic'] :is(.sw-features svg, .sw-outcome svg) {
+  color: var(--accent);
+}
+[data-theme='classic'] .sw-part {
+  border-left-color: var(--accent);
+}
+
+/* In retro: square pixel cards, gold labels. */
+[data-theme='retro'] :is(.sw-spec, .sw-layer, .sw-problem, .sw-shot, .sw-outcome) {
+  border-radius: 0;
+}
+/* A pseudo-element can't sit inside :is(), so the markers get their own rule. */
+[data-theme='retro'] .sw-pipeline li::before {
+  border-radius: 0;
+}
+[data-theme='retro'] :is(.sw-spec, .sw-layer, .sw-problem) {
+  border: 0;
+  box-shadow: var(--px);
+  background: var(--night);
+}
+[data-theme='retro'] :is(.sw-num, .sw-problem-n, .sw-layer h3, .sw-facts dt, .sw-spec dt) {
+  color: var(--gold);
+}
+[data-theme='retro'] .sw-pipeline li::before {
+  border-color: var(--gold);
+  color: var(--gold);
+}

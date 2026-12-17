@@ -1,0 +1,14 @@
+# Headers for the static files the host serves (static files).
+# The Worker's own paths (/api, /admin, /data/*.json) set their own.
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), geolocation=(), payment=()
+
+# Vite names these by content: they never change, so browsers may keep them a year.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/view/static/*
+  Cache-Control: public, max-age=86400

@@ -1,0 +1,905 @@
+/* ------------------------------------------------------------- tokens */
+
+:root {
+  --night: #07090d;
+  --surface: #0d1118;
+  --raise: #121925;
+  --line: rgba(232, 238, 246, 0.09);
+  --line-2: rgba(232, 238, 246, 0.16);
+  --text: #e9edf3;
+  /* Every grade of text stays bright enough to read over the particles. */
+  --soft: #e1e7ef;
+  --dim: #c3ccd9;
+  --faint: #9ba8ba;
+  --signal: #00d3b4;
+  --signal-2: #5ff0d9;
+  --signal-soft: rgba(0, 211, 180, 0.12);
+  --accent: #fd2155;
+  --accent-soft: rgba(253, 33, 85, 0.12);
+
+  --sans: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --pad: clamp(20px, 5.2vw, 76px);
+  /* SyncBot's button sits on this line in the bottom corner. */
+  --dock-size: 60px;
+  --dock-bottom: max(26px, env(safe-area-inset-bottom));
+  /* How much colour every pane of glass carries; the blur does the rest. */
+  --glass-tint: 20%;
+  --max: 1320px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  color-scheme: dark;
+}
+
+/* -------------------------------------------------------------- reset */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+/*
+ * The page's scrollbar, as on 1.07: a slim thumb in a gradient from the
+ * look's signal colour to its accent (cyan to red in dark). Chrome draws it
+ * only while no scrollbar-color is set, so the looks leave that alone.
+ * Firefox cannot draw a gradient there: it gets a thin bar in the signal colour.
+ */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  border-radius: 9px;
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border-radius: 9px;
+  background-image: linear-gradient(125deg, var(--signal) 0%, var(--accent) 100%);
+}
+::-webkit-scrollbar-thumb:hover {
+  background-image: linear-gradient(125deg, var(--signal-2) 0%, var(--accent) 100%);
+}
+@supports not selector(::-webkit-scrollbar) {
+  html,
+  .agent [class] {
+    scrollbar-width: thin;
+    scrollbar-color: var(--signal) transparent;
+  }
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+html.is-locked {
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  background: var(--night);
+  color: var(--text);
+  font: 400 16px/1.6 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: var(--cur-pointer);
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+::selection {
+  background: var(--signal);
+  color: var(--night);
+}
+
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* -------------------------------------------------------- the stage */
+
+.stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* A whisper of film grain and a vignette, so the dark never looks flat. */
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 70% 10%, color-mix(in srgb, var(--signal) 5%, transparent), transparent 60%),
+    radial-gradient(100% 70% at 10% 100%, color-mix(in srgb, var(--accent) 3.5%, transparent), transparent 60%),
+    radial-gradient(140% 100% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55));
+}
+
+main,
+.nav,
+.footer {
+  position: relative;
+  z-index: 2;
+}
+
+.boot-fail {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  color: var(--dim);
+  padding: 24px;
+  text-align: center;
+}
+
+/* --------------------------------------------------------- typography */
+
+.wrap {
+  width: 100%;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 var(--pad);
+}
+
+h1 {
+  font-size: clamp(44px, 7.4vw, 112px);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  font-weight: 600;
+}
+
+h2 {
+  font-size: clamp(32px, 4.4vw, 64px);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  font-weight: 600;
+}
+
+h3 {
+  font-size: 19px;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  font-weight: 600;
+}
+
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 500 12px/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--signal);
+  margin-bottom: 22px;
+}
+.kicker::before {
+  content: '';
+  width: 26px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+.lede {
+  font-size: clamp(17px, 1.45vw, 20px);
+  line-height: 1.6;
+  color: var(--soft);
+  max-width: 60ch;
+}
+
+.muted {
+  color: var(--dim);
+}
+
+.split-line {
+  padding-bottom: 0.06em;
+  margin-bottom: -0.06em;
+}
+/* The hero's lines are masked tight to the line height: more room below, so tails (g, y) are never cut. */
+.hero-title .split-line {
+  padding-bottom: 0.16em;
+  margin-bottom: -0.16em;
+}
+
+/* ------------------------------------------------------------ buttons */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+  padding: 0 24px;
+  border-radius: 999px;
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: -0.005em;
+  transition:
+    background 0.35s var(--ease),
+    border-color 0.35s var(--ease),
+    color 0.35s var(--ease),
+    transform 0.5s var(--ease);
+  will-change: transform;
+}
+.btn svg {
+  transition: transform 0.4s var(--ease);
+}
+.btn:hover svg:last-child {
+  transform: translateX(3px);
+}
+
+.btn-solid {
+  background: var(--text);
+  color: var(--night);
+}
+.btn-solid:hover {
+  background: var(--signal);
+}
+.btn-solid:disabled {
+  opacity: 0.6;
+  cursor: var(--cur-progress);
+}
+
+.btn-ghost {
+  border: 1px solid var(--line-2);
+  background: color-mix(in srgb, rgb(7, 9, 13) var(--glass-tint), transparent);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.btn-ghost:hover {
+  border-color: var(--signal);
+  color: var(--signal-2);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  font: 13px/1.3 var(--mono);
+  color: var(--soft);
+  background: rgba(7, 9, 13, 0.4);
+  transition: border-color 0.3s, color 0.3s;
+}
+a.chip:hover {
+  border-color: var(--signal);
+  color: var(--signal-2);
+}
+.chip-signal {
+  border-color: color-mix(in srgb, var(--signal) 35%, transparent);
+  color: var(--signal-2);
+}
+
+/* ----------------------------------------------------------------- nav */
+
+.nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  height: 76px;
+  padding: 0 var(--pad);
+  transition: height 0.5s var(--ease);
+}
+/*
+ * Once the page scrolls, the bar gets a glass wash: the signal colour from the
+ * left, the accent from the right, the page colour between. No rule under it;
+ * the wash fades out downward instead, so the page runs up into it.
+ */
+.nav::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -22px;
+  z-index: -2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s var(--ease);
+  background:
+    linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--signal) 22%, transparent) 0%,
+      transparent 38%,
+      transparent 62%,
+      color-mix(in srgb, var(--accent) 22%, transparent) 100%
+    ),
+    color-mix(in srgb, var(--night) var(--nav-fill, 55%), transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-mask-image: linear-gradient(#000 62%, transparent);
+  mask-image: linear-gradient(#000 62%, transparent);
+}
+.nav.is-scrolled {
+  height: 64px;
+}
+.nav.is-scrolled::before {
+  opacity: 1;
+}
+
+/*
+ * The brand: the logo alone, floating on a corner panel, a square turned 40°
+ * and pushed off the top-left edge so only a slanted wedge shows. It sits in
+ * the nav's own stacking context at z -1, so it paints above the scrolled
+ * bar's background but under the logo. Each theme dresses the panel.
+ */
+/*
+ * Where the logo box sits, measured so the ink centre of the F (38% across,
+ * 41% down its box) lands on the centroid of the wedge the panel shows, with
+ * the float's half-swing allowed for. The wedge is fixed in px, so one pair
+ * per size holds for every screen width. Retro's staircase sets its own.
+ */
+:root {
+  --brand-x: 16px;
+  --brand-y: 38px;
+}
+@media (max-width: 900px) {
+  :root {
+    --brand-x: 22.5px;
+    --brand-y: 44px;
+  }
+}
+.nav-brand {
+  position: relative;
+  display: block;
+  width: 64px;
+  height: 64px;
+  /*
+   * Pinned near the corner whatever the page padding, so it sits on the panel:
+   * the drawn mark starts about 24px in and 34px down (the SVG keeps ~10px of
+   * its own side bearing and ~2px at the top).
+   */
+  align-self: flex-start;
+  margin: var(--brand-y) auto 0 calc(var(--brand-x) - var(--pad));
+  animation: nav-in-left 0.9s var(--ease) both;
+}
+.nav-corner {
+  position: fixed;
+  top: -100px;
+  left: -245px;
+  z-index: -1;
+  width: 300px;
+  height: 300px;
+  border-radius: 2px;
+  transform: rotate(40deg);
+  background: var(--surface);
+  box-shadow: 6px 0 22px rgba(0, 0, 0, 0.5);
+  animation: nav-corner-in 0.9s var(--ease) both;
+}
+.nav-logo {
+  display: block;
+  animation: logo-float 4s ease-in-out 0.9s infinite;
+}
+.nav-logo svg {
+  display: block;
+  transition: transform 0.6s var(--ease);
+}
+.nav-brand:hover .nav-logo svg {
+  transform: rotate(-6deg) scale(1.06);
+}
+/* The rest of the bar follows the logo in, from the right. */
+.nav-links,
+.nav > .theme-picker,
+.nav-menu {
+  animation: nav-in-right 0.9s var(--ease) 0.12s both;
+}
+@keyframes nav-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+}
+@keyframes nav-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+@keyframes nav-corner-in {
+  from {
+    opacity: 0;
+    transform: translate(-120px, -120px) rotate(40deg);
+  }
+}
+@keyframes logo-float {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.nav-links {
+  display: flex;
+  gap: 30px;
+}
+.nav-links a {
+  position: relative;
+  font-size: 14.5px;
+  color: var(--dim);
+  transition: color 0.3s;
+}
+.nav-links a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 1px;
+  background: var(--signal);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.45s var(--ease);
+}
+.nav-links a:hover,
+.nav-links a.active {
+  color: var(--text);
+}
+.nav-links a:hover::after,
+.nav-links a.active::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+.nav-menu {
+  display: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  place-items: center;
+}
+
+/*
+ * The phone menu: a full-screen sheet of tinted glass on <body>, just under
+ * the bar (z 40) so the logo and the close button stay on top of it. The
+ * particles still glow through, blurred and darkened enough that every link
+ * reads clearly.
+ */
+.nav.is-open {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-bottom-color: transparent;
+}
+html:has(.nav-sheet) .agent-dock {
+  visibility: hidden;
+}
+.nav-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(96px + env(safe-area-inset-top)) var(--pad) calc(28px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(120% 60% at 100% 0%, color-mix(in srgb, var(--signal) 10%, transparent), transparent 60%),
+    color-mix(in srgb, var(--night) var(--glass-tint), transparent);
+  -webkit-backdrop-filter: blur(32px) saturate(140%);
+  backdrop-filter: blur(32px) saturate(140%);
+  animation: fade 0.35s var(--ease) both;
+}
+.nav-sheet-links {
+  display: flex;
+  flex-direction: column;
+  margin-top: auto;
+}
+.nav-sheet-links a {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  opacity: 0;
+  transform: translateY(14px);
+  animation: sheet-in 0.6s var(--ease) forwards;
+  animation-delay: calc(var(--i) * 0.045s + 0.05s);
+}
+.nav-sheet-links a:first-child {
+  border-top: 1px solid var(--line);
+}
+.nav-sheet-num {
+  font: 12px var(--mono);
+  color: var(--dim);
+}
+.nav-sheet-label {
+  font-size: clamp(28px, 8.4vw, 42px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+.nav-sheet-links svg {
+  color: var(--dim);
+  transition:
+    transform 0.4s var(--ease),
+    color 0.3s;
+}
+.nav-sheet-links a:hover svg,
+.nav-sheet-links a.active svg {
+  color: var(--signal);
+  transform: translate(2px, -2px);
+}
+.nav-sheet-links a.active .nav-sheet-num,
+.nav-sheet-links a.active .nav-sheet-label {
+  color: var(--signal);
+}
+.nav-sheet-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+  font-size: 13.5px;
+  color: var(--dim);
+  opacity: 0;
+  animation: sheet-in 0.6s var(--ease) 0.35s forwards;
+}
+.nav-sheet-foot a {
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+@keyframes sheet-in {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .nav-links {
+    display: none;
+  }
+  .nav-menu {
+    display: grid;
+  }
+}
+@media (max-width: 900px) {
+  .nav-brand {
+    width: 44px;
+    height: 44px;
+  }
+  .nav-logo svg {
+    width: 44px;
+    height: 44px;
+  }
+  .nav-corner {
+    left: -250px;
+  }
+  @keyframes logo-float {
+    50% {
+      transform: translateY(-5px);
+    }
+  }
+}
+
+/* -------------------------------------------------------------- footer */
+
+.footer {
+  border-top: 1px solid var(--line);
+  padding: 56px var(--pad) 36px;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--night) 85%, transparent) 30%);
+}
+.footer-row {
+  max-width: calc(var(--max) - 2 * var(--pad));
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 40px;
+  flex-wrap: wrap;
+}
+.footer-brand {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  max-width: 420px;
+}
+.footer-brand p {
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.footer-brand span {
+  color: var(--dim);
+  font-weight: 400;
+}
+.footer-links {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 10px 36px;
+}
+.footer-links a {
+  color: var(--dim);
+  font-size: 14.5px;
+  transition: color 0.3s;
+}
+.footer-links a:hover {
+  color: var(--signal-2);
+}
+.footer-base {
+  max-width: calc(var(--max) - 2 * var(--pad));
+  margin: 44px auto 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  font: 12.5px var(--mono);
+  color: var(--faint);
+}
+
+/* ------------------------------------------------- running gradient */
+
+/*
+ * One turning angle drives every running gradient on the site: the scroll
+ * SyncBot launcher and anything else that turns a gradient. Registered, so
+ * it animates; each theme's own --signal, --accent and --signal-2 colour it.
+ */
+@property --spin {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes spin-grad {
+  to {
+    --spin: 360deg;
+  }
+}
+
+/* ------------------------------------------------------ preview control */
+
+/*
+ * Beside the theme switch. At rest, a play button the size of the switch.
+ * While a preview plays it widens to hold the stop and the speed, and its
+ * border fills in as the progress: from the top centre, clockwise, round to
+ * the top again at the bottom of the page (the ring is an SVG path that
+ * Layout.tsx keeps fitted to the box).
+ */
+.preview-ctl {
+  --ring-a: var(--signal);
+  --ring-b: var(--accent);
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  /* 12px from the theme switch, not the bar's 28px. */
+  margin-right: -16px;
+  border-radius: 12px;
+  overflow: hidden;
+  color: var(--soft);
+  /* The outline, drawn like the theme button's 1px border so the two match. */
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition:
+    width 0.45s var(--ease),
+    color 0.3s,
+    background 0.3s;
+  animation: nav-in-right 0.9s var(--ease) 0.12s both;
+}
+.preview-ctl.is-running {
+  width: 82px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--signal) 9%, transparent);
+}
+.preview-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.preview-ring path {
+  fill: none;
+}
+.preview-ring-track {
+  display: none;
+}
+.preview-ring-run {
+  stroke: url(#preview-ring-grad);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 0 100;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.preview-ctl.is-running .preview-ring-run {
+  opacity: 1;
+}
+.preview-toggle,
+.preview-rate {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: inherit;
+  color: inherit;
+}
+.preview-toggle svg {
+  fill: currentColor;
+  transition: transform 0.3s var(--ease);
+}
+.preview-toggle:hover {
+  color: var(--signal);
+}
+.preview-toggle:hover svg {
+  transform: scale(1.12);
+}
+.preview-ctl.is-running .preview-toggle {
+  color: var(--accent);
+}
+/* The speed: tap to step through the paces. A hairline sets it off the stop. */
+.preview-rate {
+  width: 38px;
+  margin-left: -2px;
+  font: 600 12.5px var(--mono);
+  color: var(--signal-2);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.25s,
+    color 0.2s;
+}
+.preview-rate::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 11px;
+  bottom: 11px;
+  width: 1px;
+  background: var(--line);
+}
+.preview-ctl.is-running .preview-rate {
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 0.15s;
+}
+.preview-rate:hover {
+  color: var(--text);
+}
+:is(.preview-toggle, .preview-rate):focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: -4px;
+}
+@media (max-width: 900px) {
+  .preview-ctl {
+    margin-right: -18px;
+  }
+}
+
+/* A resume link while its PDF is being made (site/resume). */
+a.is-making {
+  cursor: var(--cur-progress);
+  opacity: 0.75;
+}
+.btn-download.is-making .dl-arrow {
+  animation: dl-drop 1.15s var(--ease) infinite;
+}
+
+/* --------------------------------------------------------- back to top */
+
+/*
+ * Bottom left, the mirror of SyncBot's button bottom right: the same distance
+ * from the edge, centred on the same line. Half strength until pointed at.
+ */
+.scroll-top {
+  --size: 48px;
+  position: fixed;
+  left: var(--pad);
+  bottom: calc(var(--dock-bottom) + (var(--dock-size) - var(--size)) / 2);
+  z-index: 55;
+  width: var(--size);
+  height: var(--size);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--text);
+  background: color-mix(in srgb, var(--night) var(--glass-tint), transparent);
+  border: 1px solid var(--line-2);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 14px;
+  transition:
+    opacity 0.35s,
+    visibility 0.35s,
+    translate 0.5s var(--ease),
+    color 0.3s,
+    border-color 0.3s;
+}
+.scroll-top.is-shown {
+  opacity: 0.5;
+  visibility: visible;
+  translate: 0 0;
+}
+.scroll-top.is-shown:is(:hover, :focus-visible) {
+  opacity: 1;
+  color: var(--signal);
+  border-color: var(--signal);
+}
+.scroll-top svg {
+  transition: transform 0.35s var(--ease);
+}
+.scroll-top:hover svg {
+  transform: translateY(-3px);
+}
+.scroll-top:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+}
+/* Out of the way while the menu is open. */
+html:has(.nav-sheet) .scroll-top {
+  visibility: hidden;
+}
+
+/* --------------------------------------------------- reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-logo {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001s !important;
+    transition-duration: 0.001s !important;
+  }
+}

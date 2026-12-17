@@ -1,0 +1,1044 @@
+/* ================================================================ looks */
+
+/*
+ * The look picker, and the seven looks that build on dark or classic
+ * (theme.ts). <html data-theme> is the base look, so everything the base look
+ * styles stays; <html data-skin> adds the look's own colours, type, background
+ * and details here. The logo, the photo and SyncBot keep their shapes.
+ * Loaded after themes.css, with html[...] for the specificity to win.
+ */
+
+/* ------------------------------------------------------------- picker */
+
+.theme-picker {
+  position: relative;
+}
+/* On <body>, placed under the button (Layout.tsx); above SyncBot's button, below the chat. */
+.theme-menu {
+  position: fixed;
+  top: var(--menu-top, 76px);
+  right: var(--menu-right, var(--pad));
+  z-index: 65;
+  width: min(392px, calc(100vw - 2 * var(--pad)));
+  padding: 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  animation: theme-menu-in 0.3s var(--ease) both;
+}
+@keyframes theme-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+.theme-menu-title {
+  margin: 0 4px 10px;
+  font: 500 11px var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px 6px;
+}
+.theme-grid button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: var(--cur-pointer);
+}
+/* A look's button: its own background, shape and border (set inline), its icon in its accent. Flat. */
+.theme-swatch {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  box-sizing: border-box;
+  overflow: hidden;
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  transition:
+    transform 0.2s var(--ease),
+    outline-color 0.2s;
+}
+.theme-swatch svg {
+  width: 20px;
+  height: 20px;
+}
+.theme-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font: 500 11.5px/1.2 var(--sans);
+  color: var(--soft);
+  white-space: nowrap;
+}
+.theme-name svg {
+  color: var(--signal);
+  flex: none;
+}
+.theme-grid button:hover .theme-swatch {
+  transform: scale(1.08);
+}
+.theme-grid button:focus-visible {
+  outline: none;
+}
+.theme-grid button:focus-visible .theme-swatch {
+  outline-color: var(--faint);
+}
+/* The current look: a flat ring in its own shape, its name bold and ticked. */
+.theme-grid button.is-on .theme-swatch {
+  outline-color: var(--signal);
+}
+.theme-grid button.is-on .theme-name {
+  color: var(--text);
+  font-weight: 700;
+}
+@media (max-width: 760px) {
+  .theme-menu {
+    position: fixed;
+    top: calc(64px + env(safe-area-inset-top));
+    right: var(--pad);
+    left: auto;
+    max-height: calc(100dvh - 64px - env(safe-area-inset-top) - 16px);
+    overscroll-behavior: contain;
+    overflow-y: auto;
+  }
+}
+@media (max-width: 400px) {
+  .theme-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+html[data-theme='retro'] .theme-menu,
+html[data-theme='classic'] .theme-menu {
+  border-radius: 0;
+}
+
+/* ----------------------------------------------- shared: on the classic base */
+
+/* Classic sets type in italic serif in places; the looks built on it use their own faces upright. */
+html:is([data-skin='bauhaus'], [data-skin='aurora'], [data-skin='brutal']) * {
+  font-style: normal !important;
+}
+/* Classic's drop cap belongs to its print look. */
+html:is([data-skin='bauhaus'], [data-skin='aurora'], [data-skin='brutal']) .hero .hero-intro::first-letter,
+html:is([data-skin='bauhaus'], [data-skin='aurora'], [data-skin='brutal']) .hero .hero-copy .hero-intro::first-letter {
+  float: none;
+  font: inherit;
+  padding: 0;
+  color: inherit;
+}
+html:is([data-skin='bauhaus'], [data-skin='aurora'], [data-skin='brutal']) body {
+  font-size: 17px;
+}
+
+/* --------------------------------------------------------- 4 Blueprint */
+
+html[data-skin='blueprint'] {
+  --night: #0d3b8a;
+  --surface: #0f4499;
+  --raise: #134da8;
+  --line: rgba(234, 243, 255, 0.18);
+  --line-2: rgba(234, 243, 255, 0.34);
+  --text: #eaf3ff;
+  --soft: #dbe8ff;
+  --dim: #b9d0f5;
+  --faint: #9db8e6;
+  --signal: #ffffff;
+  --signal-2: #ffd166;
+  --signal-soft: rgba(255, 255, 255, 0.12);
+  --accent: #ffd166;
+  --accent-soft: rgba(255, 209, 102, 0.14);
+  --sans: 'Space Grotesk', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+/* The drafting grid: fine lines every 24px, bold every 120px. */
+html[data-skin='blueprint'] body {
+  background:
+    linear-gradient(rgba(234, 243, 255, 0.07) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, rgba(234, 243, 255, 0.07) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(rgba(234, 243, 255, 0.14) 1px, transparent 1px) 0 0 / 120px 120px,
+    linear-gradient(90deg, rgba(234, 243, 255, 0.14) 1px, transparent 1px) 0 0 / 120px 120px,
+    var(--night);
+  background-attachment: fixed;
+}
+html[data-skin='blueprint'] .grain {
+  display: none;
+}
+html[data-skin='blueprint'] :is(h1, h2, .hero-title) {
+  letter-spacing: -0.025em;
+}
+html[data-skin='blueprint'] :is(.btn, .chip, .theme-button, .nav-menu, .theme-menu, .sw-spec, .sw-layer, .sw-problem, .sw-shot, .agent-hello, .agent-is-panel) {
+  border-radius: 0;
+}
+html[data-skin='blueprint'] .btn {
+  font: 600 13px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+html[data-skin='blueprint'] .btn-solid {
+  background: var(--text);
+  color: var(--night);
+}
+html[data-skin='blueprint'] :is(.sw-layer, .sw-problem, .sw-spec) {
+  border-style: dashed;
+  border-color: var(--line-2);
+}
+html[data-skin='blueprint'] :is(.kicker, .sw-num) {
+  color: var(--accent);
+}
+
+/* --------------------------------------------------------- 5 Neon Noir */
+
+html[data-skin='neon'] {
+  --night: #0a0420;
+  --surface: #140a33;
+  --raise: #1c0f45;
+  --line: rgba(253, 242, 255, 0.12);
+  --line-2: rgba(253, 242, 255, 0.22);
+  --text: #fdf2ff;
+  --soft: #efdfff;
+  --dim: #c9b0e8;
+  --faint: #a089c4;
+  --signal: #29f0ff;
+  --signal-2: #8af8ff;
+  --signal-soft: rgba(41, 240, 255, 0.12);
+  --accent: #ff3df2;
+  --accent-soft: rgba(255, 61, 242, 0.14);
+  --sans: 'Inter', system-ui, sans-serif;
+  --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+}
+/* A glow on the horizon, and a grid floor that rolls toward you. */
+html[data-skin='neon'] body::before {
+  content: '';
+  position: fixed;
+  left: -50%;
+  right: -50%;
+  bottom: 0;
+  height: 38vh;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(rgba(41, 240, 255, 0.45) 1px, transparent 1px) 0 0 / 100% 32px,
+    linear-gradient(90deg, rgba(41, 240, 255, 0.45) 1px, transparent 1px) 0 0 / 56px 100%;
+  transform: perspective(360px) rotateX(64deg);
+  transform-origin: 50% 0;
+  -webkit-mask-image: linear-gradient(transparent, #000 45%);
+  mask-image: linear-gradient(transparent, #000 45%);
+  animation: neon-floor 2.8s linear infinite;
+}
+html[data-skin='neon'] body {
+  background: radial-gradient(70% 45% at 50% 100%, rgba(255, 61, 242, 0.32), transparent 70%), var(--night);
+  background-attachment: fixed;
+}
+@keyframes neon-floor {
+  to {
+    background-position: 0 32px, 0 0;
+  }
+}
+html[data-skin='neon'] :is(h1, h2, .hero-title, .nav-brand-name) {
+  font-family: 'Orbitron', var(--sans);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+html[data-skin='neon'] :is(h1, .hero-title) {
+  text-shadow:
+    0 0 6px rgba(255, 61, 242, 0.9),
+    0 0 24px rgba(255, 61, 242, 0.6),
+    0 0 48px rgba(123, 43, 255, 0.5);
+}
+html[data-skin='neon'] .btn {
+  font-family: 'Orbitron', var(--sans);
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+}
+html[data-skin='neon'] .btn-solid {
+  background: linear-gradient(90deg, #ff3df2, #7b2bff);
+  color: #fff;
+  box-shadow: 0 0 20px rgba(255, 61, 242, 0.55);
+}
+html[data-skin='neon'] .btn-ghost {
+  border-color: rgba(41, 240, 255, 0.6);
+  box-shadow: inset 0 0 12px rgba(41, 240, 255, 0.15);
+}
+html[data-skin='neon'] :is(.sw-layer, .sw-problem, .sw-spec) {
+  box-shadow: 0 0 0 1px rgba(255, 61, 242, 0.3), 0 0 26px rgba(123, 43, 255, 0.25);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin='neon'] body::before {
+    animation: none;
+  }
+}
+
+/* ----------------------------------------------------------- 6 Circuit */
+
+html[data-skin='pcb'] {
+  --night: #0b3d24;
+  --surface: #0e4a2c;
+  --raise: #125535;
+  --line: rgba(233, 227, 208, 0.14);
+  --line-2: rgba(233, 227, 208, 0.28);
+  --text: #eafff1;
+  --soft: #d3f3df;
+  --dim: #a9d4b8;
+  --faint: #86b597;
+  --signal: #f2b544;
+  --signal-2: #ffd98a;
+  --signal-soft: rgba(242, 181, 68, 0.14);
+  --accent: #4dff88;
+  --accent-soft: rgba(77, 255, 136, 0.12);
+  --sans: 'Inter', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+/* Copper traces running under the board. */
+html[data-skin='pcb'] body {
+  background:
+    linear-gradient(90deg, transparent 0 18%, rgba(201, 141, 46, 0.16) 18% 18.25%, transparent 18.25%),
+    linear-gradient(transparent 0 62%, rgba(201, 141, 46, 0.16) 62% 62.3%, transparent 62.3%),
+    linear-gradient(90deg, transparent 0 81%, rgba(201, 141, 46, 0.12) 81% 81.2%, transparent 81.2%),
+    radial-gradient(circle at 18.1% 62.1%, rgba(242, 181, 68, 0.5) 0 5px, transparent 6px),
+    var(--night);
+  background-attachment: fixed;
+}
+html[data-skin='pcb'] :is(h1, h2, .hero-title) {
+  font-family: var(--mono);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+/* Monospace runs wide: a smaller headline, three lines on a desktop. */
+html[data-skin='pcb'] .hero .hero-title {
+  max-width: 17ch;
+  font-size: clamp(30px, 4.7vw, 72px);
+}
+html[data-skin='pcb'] :is(.btn, .chip, .theme-button, .nav-menu, .sw-layer, .sw-problem, .sw-spec, .sw-shot) {
+  border-radius: 4px;
+}
+html[data-skin='pcb'] .btn {
+  font: 600 13px var(--mono);
+}
+html[data-skin='pcb'] .btn-solid {
+  background: linear-gradient(#f6c76a, #c98d2e);
+  color: #2a1a00;
+}
+html[data-skin='pcb'] .btn-ghost {
+  border-color: #c98d2e;
+}
+html[data-skin='pcb'] :is(.sw-layer, .sw-problem, .sw-spec) {
+  border-color: rgba(201, 141, 46, 0.6);
+}
+
+/* ----------------------------------------------------------- 7 Bauhaus */
+
+html[data-skin='bauhaus'] {
+  --night: #f2ebdc;
+  --surface: #e9e0cc;
+  --raise: #e2d7bf;
+  --line: rgba(17, 17, 17, 0.16);
+  --line-2: rgba(17, 17, 17, 0.34);
+  --text: #111111;
+  --soft: #1f1f1f;
+  --dim: #3f3a33;
+  --faint: #625b50;
+  --signal: #1f4bd1;
+  --signal-2: #1f4bd1;
+  --signal-soft: rgba(31, 75, 209, 0.1);
+  --accent: #e1251b;
+  --accent-soft: rgba(225, 37, 27, 0.1);
+  --serif: 'Archivo Black', 'Inter', sans-serif;
+  --sans: 'Inter', system-ui, sans-serif;
+  --mono: 'Inter', system-ui, sans-serif;
+}
+/* A yellow sun and a blue triangle, composed behind the page. */
+html[data-skin='bauhaus'] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 92% 22%, #f7c21a 0 15vmax, transparent calc(15vmax + 1px)),
+    conic-gradient(from 150deg at 6% 104%, #1f4bd1 0 60deg, transparent 60deg);
+  opacity: 0.85;
+}
+html[data-skin='bauhaus'] :is(h1, h2, .hero-title) {
+  font-family: 'Archivo Black', var(--sans);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+}
+/* Wide capitals: a smaller headline, so the buttons stay on the first screen. */
+html[data-skin='bauhaus'] .hero .hero-title {
+  max-width: 15ch;
+  font-size: clamp(32px, 4.9vw, 74px);
+  line-height: 1.02;
+}
+html[data-skin='bauhaus'] :is(.btn, .chip, .theme-button, .nav-menu) {
+  border-radius: 0;
+  border-width: 3px;
+  border-color: #111;
+}
+html[data-skin='bauhaus'] .btn {
+  font: 800 13px var(--sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+html[data-skin='bauhaus'] .btn-solid {
+  background: #e1251b;
+  color: #fff;
+}
+html[data-skin='bauhaus'] :is(.sw-layer, .sw-problem, .sw-spec) {
+  border: 3px solid #111;
+  background: #f2ebdc;
+  box-shadow: 8px 8px 0 #1f4bd1;
+}
+
+/* ------------------------------------------------------------ 8 Aurora */
+
+html[data-skin='aurora'] {
+  --night: #f5f6fb;
+  --surface: #ffffff;
+  --raise: #eef0f8;
+  --line: rgba(20, 22, 31, 0.1);
+  --line-2: rgba(20, 22, 31, 0.2);
+  --text: #14161f;
+  --soft: #252938;
+  --dim: #464c5f;
+  --faint: #676d82;
+  --signal: #6d4aff;
+  --signal-2: #5a3ae0;
+  --signal-soft: rgba(109, 74, 255, 0.1);
+  --accent: #00a88f;
+  --accent-soft: rgba(0, 168, 143, 0.1);
+  --serif: 'Bricolage Grotesque', 'Inter', sans-serif;
+  --sans: 'Inter', system-ui, sans-serif;
+  --mono: 'Inter', system-ui, sans-serif;
+  --glass: rgba(255, 255, 255, 0.55);
+  --glass-blur: blur(18px) saturate(160%);
+  --glass-radius: 18px;
+}
+/* Two bands of light drifting behind everything. */
+html[data-skin='aurora'] body::before {
+  content: '';
+  position: fixed;
+  inset: -10%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 35% at 75% 20%, rgba(185, 166, 255, 0.7), transparent 70%),
+    radial-gradient(35% 32% at 65% 75%, rgba(127, 240, 221, 0.6), transparent 70%),
+    radial-gradient(30% 30% at 15% 60%, rgba(255, 196, 230, 0.35), transparent 70%);
+  filter: blur(30px);
+  animation: aurora-drift 18s ease-in-out infinite alternate;
+}
+@keyframes aurora-drift {
+  to {
+    transform: translate(-6%, 5%) scale(1.08);
+  }
+}
+html[data-skin='aurora'] :is(h1, h2, .hero-title) {
+  font-family: 'Bricolage Grotesque', var(--sans);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+/* Solid ink: the intro sets the headline letter by letter, which a gradient clip can't follow. */
+html[data-skin='aurora'] .hero-title {
+  color: #14161f;
+}
+html[data-skin='aurora'] :is(.btn, .chip, .theme-button, .nav-menu) {
+  border-radius: 999px;
+}
+html[data-skin='aurora'] .btn {
+  font: 600 14px var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+html[data-skin='aurora'] .btn-solid {
+  background: #14161f;
+  color: #fff;
+}
+html[data-skin='aurora'] :is(.sw-layer, .sw-problem, .sw-spec, .sw-shot, .theme-menu, .agent-hello) {
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.6);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: 0 18px 44px rgba(60, 40, 140, 0.1);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin='aurora'] body::before {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------- 9 Anime */
+
+/*
+ * Warm black, hot yellow and red: a Japanese landscape behind the page (sun,
+ * seigaiha waves, peak, torii in still water, autumn branch) that turns
+ * from dusk to night as you scroll, with a fan and a festival lantern at the side.
+ * Rounded type throughout, headings at its heaviest with a soft warm glow, and
+ * rounded panels with comic-style hard shadows.
+ */
+html[data-skin='anime'] {
+  --night: #0e0b08;
+  --surface: #191410;
+  --raise: #231b15;
+  --line: rgba(255, 236, 200, 0.12);
+  --line-2: rgba(255, 236, 200, 0.24);
+  --text: #fff8ea;
+  --soft: #f4e8d2;
+  --dim: #d1bf9f;
+  --faint: #a9967b;
+  --signal: #ffcc1a;
+  --signal-2: #ffe066;
+  --signal-soft: rgba(255, 204, 26, 0.13);
+  --accent: #ff3b30;
+  --accent-soft: rgba(255, 59, 48, 0.14);
+  --sans: 'M PLUS Rounded 1c', system-ui, sans-serif;
+  --anime-shadow: #ff3b30;
+}
+html[data-skin='anime'] ::selection {
+  background: #ffcc1a;
+  color: #0e0b08;
+}
+html[data-skin='anime'] body {
+  background:
+    radial-gradient(50% 45% at 90% 30%, rgba(255, 59, 48, 0.14), transparent 70%),
+    radial-gradient(50% 45% at 0% 100%, rgba(255, 204, 26, 0.1), transparent 70%),
+    var(--night);
+  background-attachment: fixed;
+}
+/*
+ * The scene (ui/AnimeScene.tsx): fixed behind the page, under the particles.
+ * --p is how far down the page (0 to 1): each layer moves by its own depth,
+ * and evening falls.
+ */
+.anime-scene {
+  --p: 0;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: linear-gradient(180deg, #120d0a 0%, #1e120e 48%, #33170f 70%, #120d0a 100%);
+}
+.anime-scene .as-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+/* Dusk to night. */
+.as-night {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #06050a 0%, #0c0910 60%, #0a0708 100%);
+  opacity: calc(var(--p) * 0.85);
+}
+.as-stars {
+  opacity: calc(0.1 + var(--p) * 0.9);
+}
+.as-waves {
+  transform: translateY(calc(var(--p) * -6vh));
+}
+/*
+ * The sun, on the screen itself (never cropped): whole at the top, it sets as you
+ * scroll, ending half-sunk into the water behind the peak, deeper red and dimmer.
+ */
+.as-sun {
+  position: absolute;
+  right: 6vw;
+  top: 4vh;
+  width: min(62vmin, 560px);
+  height: min(62vmin, 560px);
+  overflow: visible;
+  transform: translateY(calc(var(--p) * 44vh));
+  filter: saturate(calc(1 + var(--p) * 0.35)) brightness(calc(1 - var(--p) * 0.38));
+  will-change: transform;
+}
+.as-rays {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  transform: rotate(calc(var(--p) * 40deg));
+  opacity: calc(0.09 - var(--p) * 0.08);
+}
+/* Evening over everything below the stars: the light goes as the sun does. */
+.as-dusk {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #05040a 0%, #0a0710 55%, #070506 100%);
+  opacity: calc(var(--p) * 0.62);
+}
+.as-far {
+  transform: translateY(calc(var(--p) * -2vh));
+}
+.as-peak {
+  transform: translateY(calc(var(--p) * -4vh));
+}
+.as-water {
+  transform: translateY(calc(var(--p) * -6vh));
+}
+.as-reflection {
+  opacity: calc(1 - var(--p) * 0.6);
+}
+/* Some of the lines of light on the water come and go, as ripples pass. */
+.as-glint {
+  animation: as-shimmer 3s ease-in-out infinite alternate;
+}
+@keyframes as-shimmer {
+  from {
+    stroke-opacity: 1;
+  }
+  to {
+    stroke-opacity: 0.25;
+  }
+}
+/* The near branch moves most: it lifts away. */
+.as-branch {
+  position: absolute;
+  top: 62px;
+  right: 0;
+  width: min(44vw, 700px);
+  height: auto;
+  aspect-ratio: 640 / 300;
+  overflow: visible;
+  transform: translateY(calc(var(--p) * -24vh));
+  will-change: transform;
+}
+/* The page's text sits on the left: keep that side calm. */
+.as-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(14, 11, 8, 0.88) 0%, rgba(14, 11, 8, 0.62) 36%, rgba(14, 11, 8, 0.12) 62%, transparent 78%);
+}
+/* Gold leaves and petals, falling and turning, across the scene's side; each flutters as it tumbles. */
+.as-petals i {
+  position: absolute;
+  top: -4vh;
+  opacity: 0.88;
+  animation: as-fall linear infinite;
+}
+.as-petals svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: as-flutter ease-in-out infinite alternate;
+}
+@keyframes as-flutter {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0.25) skewY(12deg);
+  }
+}
+@keyframes as-fall {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(calc(var(--drift) * 0.5 + 2vw), 55vh) rotate(200deg);
+  }
+  100% {
+    transform: translate(var(--drift), 110vh) rotate(400deg);
+  }
+}
+/* A red folding fan in the bottom left corner. */
+.as-fan {
+  position: absolute;
+  left: -2vmin;
+  bottom: -2vmin;
+  width: min(34vmin, 300px);
+  height: min(34vmin, 300px);
+  transform: translateY(calc(var(--p) * 3vh));
+}
+/* A festival lantern, hanging from the top: swaying, and glowing brighter as night falls. */
+.as-lantern {
+  position: absolute;
+  left: clamp(40px, 6vw, 120px);
+  top: 0;
+  width: clamp(54px, 5.4vw, 92px);
+  transform-origin: 50% 0;
+  animation: as-sway 6s ease-in-out infinite alternate;
+}
+.as-lantern svg {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 18vh;
+}
+.as-lantern::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 2px;
+  height: 18vh;
+  background: #3a2a20;
+}
+.as-lantern-glow {
+  position: absolute;
+  left: 50%;
+  top: 18vh;
+  width: 420%;
+  aspect-ratio: 1;
+  /* Centred on the lantern's body (a little below the top of its 120 by 220 drawing). */
+  translate: -50% -30%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 204, 26, 0.5), rgba(255, 140, 30, 0.18) 35%, transparent 65%);
+  opacity: calc(0.2 + var(--p) * 0.8);
+}
+@keyframes as-sway {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+/* 未来を創る ("creating the future") and its seal, beside the lantern, in the margin. */
+.as-words {
+  position: absolute;
+  left: calc(clamp(40px, 6vw, 120px) + clamp(54px, 5.4vw, 92px) + 16px);
+  top: calc(18vh + 14px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.as-line {
+  writing-mode: vertical-rl;
+  font: 400 clamp(13px, 1.1vw, 18px) / 1 'M PLUS Rounded 1c', sans-serif;
+  letter-spacing: 0.4em;
+  color: rgba(255, 248, 234, 0.75);
+  padding-bottom: 6px;
+}
+.as-seal {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  background: #ff3b30;
+  color: #fff8ea;
+  font: 400 20px/1 'M PLUS Rounded 1c', sans-serif;
+  transform: rotate(-4deg);
+}
+/*
+ * Wider than a phone, the page's text starts where the lantern would hang on
+ * the left: it hangs in the top right instead, in the sky between the nav and
+ * the torii, with 未来を創る and its seal on its outer side, by the edge, clear
+ * of the branch and of the shapes the particles draw.
+ */
+@media (min-width: 761px) {
+  .as-lantern {
+    left: auto;
+    right: calc(clamp(12px, 1.2vw, 24px) + 34px + 14px);
+  }
+  .as-words {
+    left: auto;
+    right: clamp(12px, 1.2vw, 24px);
+  }
+}
+/*
+ * Night, on every page but the home page: the sun, the branch, the peak, the torii,
+ * the sun's light on the water and the falling leaves fade away, the sky goes dark and
+ * the stars and the lantern come up, so the shapes the particles draw stand out.
+ */
+.anime-scene :is(.as-sun, .as-branch, .as-peak, .as-torii, .as-sunlit, .as-petals) {
+  transition: opacity 0.8s ease;
+}
+.anime-scene.is-night :is(.as-sun, .as-branch, .as-peak, .as-torii, .as-sunlit, .as-petals) {
+  opacity: 0;
+}
+.anime-scene.is-night .as-night {
+  opacity: 1;
+}
+.anime-scene.is-night .as-dusk {
+  opacity: 0.72;
+}
+.anime-scene.is-night .as-stars {
+  opacity: 1;
+}
+.anime-scene.is-night .as-waves {
+  opacity: 0.35;
+}
+.anime-scene.is-night .as-lantern-glow {
+  opacity: 1;
+}
+/* A phone: the text spans the screen, so the scene sits further back. */
+@media (max-width: 760px) {
+  .as-scrim {
+    background: rgba(14, 11, 8, 0.62);
+  }
+  .as-words,
+  .as-lantern {
+    opacity: 0.5;
+  }
+  .as-sun {
+    right: -6vw;
+    width: 70vmin;
+    height: 70vmin;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .as-petals {
+    display: none;
+  }
+  .as-glint {
+    animation: none;
+  }
+  .as-lantern {
+    animation: none;
+  }
+}
+html[data-skin='anime'] .grain {
+  opacity: 0.5;
+}
+/* Headings: the look's rounded face at its heaviest, tight and clean, with a soft warm glow
+   (the sunset behind them) instead of a hard offset. */
+html[data-skin='anime'] :is(h1, h2, .hero-title, .nav-brand-name) {
+  font-family: var(--sans);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+html[data-skin='anime'] :is(h1, .hero-title) {
+  text-shadow: 0 0.04em 0.5em rgba(255, 90, 31, 0.35);
+}
+html[data-skin='anime'] h2 {
+  text-shadow: 0 0.04em 0.45em rgba(255, 90, 31, 0.3);
+}
+/* The reveal masks each line: room below for the gothic's tails (g, y) and the red offset. */
+html[data-skin='anime'] .split-line,
+html[data-skin='anime'] .hero-title .split-line {
+  padding-bottom: 0.22em;
+  margin-bottom: -0.22em;
+  padding-right: 0.06em;
+}
+/* A heavy face runs wide: a smaller headline, so the buttons stay on the first screen. */
+html[data-skin='anime'] .hero .hero-title {
+  max-width: 16ch;
+  font-size: clamp(32px, 5vw, 76px);
+  line-height: 1.12;
+}
+html[data-skin='anime'] :is(.kicker, .sw-num, .sw-problem-n) {
+  color: var(--signal);
+  font-weight: 800;
+}
+/* Rounded everywhere. */
+html[data-skin='anime'] :is(.btn, .chip, .theme-button) {
+  border-radius: 14px;
+}
+html[data-skin='anime'] :is(.nav-menu, .theme-menu, .agent-hello) {
+  border-radius: 20px;
+}
+html[data-skin='anime'] .btn {
+  font: 800 14px var(--sans);
+  letter-spacing: 0.02em;
+  transition:
+    transform 0.15s var(--ease),
+    box-shadow 0.15s var(--ease),
+    background 0.2s;
+}
+/* The main button: yellow, with a hard red shadow that it lifts off on hover. */
+html[data-skin='anime'] .btn-solid {
+  background: #ffcc1a;
+  color: #0e0b08;
+  box-shadow: 4px 4px 0 var(--anime-shadow);
+}
+html[data-skin='anime'] .btn-solid:hover {
+  background: #ffe066;
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--anime-shadow);
+}
+html[data-skin='anime'] .btn-ghost {
+  border: 2px solid rgba(255, 204, 26, 0.55);
+}
+html[data-skin='anime'] .btn-ghost:hover {
+  border-color: #ffcc1a;
+  background: rgba(255, 204, 26, 0.08);
+}
+/* Panels: rounded frames with a hard red shadow. */
+html[data-skin='anime'] :is(.sw-layer, .sw-problem, .sw-spec, .sw-shot) {
+  border-radius: 18px;
+  border: 1.5px solid rgba(255, 204, 26, 0.3);
+  box-shadow: 5px 5px 0 rgba(255, 59, 48, 0.6);
+}
+
+/* --------------------------------------------------------- 10 Brutalist */
+
+html[data-skin='brutal'] {
+  --night: #fbfbf7;
+  --surface: #ffffff;
+  --raise: #f0f0ea;
+  --line: rgba(0, 0, 0, 0.22);
+  --line-2: #000000;
+  --text: #000000;
+  --soft: #111111;
+  --dim: #262626;
+  --faint: #444444;
+  --signal: #000000;
+  --signal-2: #000000;
+  --signal-soft: rgba(0, 0, 0, 0.08);
+  --accent: #ff4d00;
+  --accent-soft: rgba(255, 77, 0, 0.12);
+  --serif: 'Archivo Black', 'Inter', sans-serif;
+  --sans: 'JetBrains Mono', ui-monospace, monospace;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+html[data-skin='brutal'] ::selection {
+  background: #e7ff3d;
+  color: #000;
+}
+html[data-skin='brutal'] :is(h1, h2, .hero-title) {
+  font-family: 'Archivo Black', sans-serif;
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+html[data-skin='brutal'] :is(.btn, .chip, .theme-button, .nav-menu, .theme-menu, .sw-layer, .sw-problem, .sw-spec, .sw-shot, .agent-hello, .agent-is-panel) {
+  border-radius: 0;
+}
+html[data-skin='brutal'] .btn {
+  border: 3px solid #000;
+  font: 700 13px var(--mono);
+  text-transform: uppercase;
+  box-shadow: 5px 5px 0 #000;
+  transition: transform 0.12s steps(2), box-shadow 0.12s steps(2);
+}
+html[data-skin='brutal'] .btn:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 #000;
+}
+html[data-skin='brutal'] .btn-solid {
+  background: #e7ff3d;
+  color: #000;
+}
+html[data-skin='brutal'] :is(.sw-layer, .sw-problem, .sw-spec) {
+  border: 3px solid #000;
+  background: #fff;
+  box-shadow: 10px 10px 0 #000;
+}
+html[data-skin='brutal'] main a:not(.btn):not(.row):not(.next) {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+/* ------------------------------------------ the play button, per look */
+/*
+ * The preview button sits beside the theme button, so it takes that
+ * button's shape: its corners, its border and its weight. The progress ring
+ * reads the corner radius (Layout.tsx), so a pill stays a pill as it widens.
+ */
+html[data-skin='blueprint'] .preview-ctl {
+  --ring-a: var(--accent);
+  --ring-b: var(--signal);
+  border-radius: 0;
+}
+html[data-skin='blueprint'] .preview-ring-run {
+  stroke-linecap: butt;
+}
+html[data-skin='blueprint'] .preview-rate {
+  color: var(--accent);
+}
+
+html[data-skin='neon'] .preview-ctl {
+  --ring-a: #ff3df2;
+  --ring-b: #29f0ff;
+}
+html[data-skin='neon'] .preview-ctl.is-running {
+  background: rgba(255, 61, 242, 0.1);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    0 0 18px rgba(255, 61, 242, 0.35);
+}
+html[data-skin='neon'] .preview-ring-run {
+  filter: drop-shadow(0 0 3px rgba(255, 61, 242, 0.9));
+}
+html[data-skin='neon'] .preview-rate {
+  font-family: 'Orbitron', var(--sans);
+  font-size: 11px;
+  color: #29f0ff;
+}
+
+html[data-skin='pcb'] .preview-ctl {
+  --ring-a: #f6c76a;
+  --ring-b: #4dff88;
+  border-radius: 4px;
+}
+html[data-skin='pcb'] .preview-ring-run {
+  stroke-linecap: butt;
+}
+
+/* Bauhaus: a square in a 3px black frame; the progress is drawn over it in red and blue. */
+html[data-skin='bauhaus'] .preview-ctl {
+  --ring-a: #e1251b;
+  --ring-b: #1f4bd1;
+  border-radius: 0;
+  color: #111;
+  box-shadow: inset 0 0 0 3px #111;
+}
+html[data-skin='bauhaus'] .preview-ring-run {
+  stroke-width: 4;
+}
+html[data-skin='bauhaus'] .preview-rate {
+  font: 800 13px var(--sans);
+  color: #e1251b;
+}
+
+/* Aurora: a pill, like the theme button and the hero buttons. */
+html[data-skin='aurora'] .preview-ctl {
+  --ring-a: #6d4aff;
+  --ring-b: #00a88f;
+  border-radius: 999px;
+}
+html[data-skin='aurora'] .preview-ctl.is-running {
+  background: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+html[data-skin='aurora'] .preview-ring-run {
+  stroke-linecap: round;
+}
+html[data-skin='aurora'] .preview-rate {
+  font: 600 13px var(--sans);
+  color: var(--signal);
+}
+
+/* Anime: rounded like its buttons, the progress in yellow and red. */
+html[data-skin='anime'] .preview-ctl {
+  --ring-a: #ffcc1a;
+  --ring-b: #ff3b30;
+  border-radius: 14px;
+}
+html[data-skin='anime'] .preview-rate {
+  font: 800 13px var(--sans);
+  color: #ffcc1a;
+}
+
+html[data-skin='brutal'] .preview-ctl {
+  --ring-a: #000;
+  --ring-b: #ff4d00;
+  border-radius: 0;
+}
+html[data-skin='brutal'] .preview-ctl.is-running {
+  background: #e7ff3d;
+}
+html[data-skin='brutal'] .preview-rate {
+  font: 700 12.5px var(--mono);
+  color: #000;
+}
