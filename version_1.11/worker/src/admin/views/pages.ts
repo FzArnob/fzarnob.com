@@ -190,7 +190,7 @@ export function contentView(
   let out = `<header class="head"><div><h1>Content</h1><p class="muted">Everything the site shows comes from <code>portfolio.json</code>. Every save keeps the previous version.
     ${saved ? 'Last saved here ' + e(fmt(saved, 'j M Y, H:i', offset)) + '.' : 'Not edited here yet: the copy built into the site is live.'}</p></div>
     <div class="editor-actions"><a class="button" href="/data/portfolio.json" target="_blank" rel="noopener">View the file ↗</a><a class="button" href="${SELF}?download=portfolio">Download</a></div></header>
-  <div class="banner warn">SyncBot keeps its own copy of the profile: after a change here, run <code>npm run pull-content</code> in <code>worker/</code> and <code>npm run deploy</code> in <code>syncbot-worker/</code>.</div>`;
+  <div class="banner">SyncBot reads this same file from the site: a save here reaches its answers within about 5 minutes, with no redeploy.</div>`;
   if (error || !portfolio) return out + `<div class="banner error">${e(error ?? 'portfolio.json could not be read.')}</div>`;
   const value = portfolio[section];
   const isList = Array.isArray(value);

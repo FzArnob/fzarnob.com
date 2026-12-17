@@ -86,8 +86,10 @@ out for five minutes). The same pages as 1.10, plus:
   version, screen and window, hardware, connection, preferences, privacy
   signals) next to every step.
 - **Content**: saves go to SQLite and the site shows them within five minutes (no
-  deploy). Earlier versions can be downloaded. SyncBot keeps its own copy: after a
-  change, `npm run pull-content` in `worker/`, then `npm run deploy` in `syncbot-worker/`.
+  deploy). Earlier versions can be downloaded. SyncBot reads the live
+  `/data/portfolio.json` (its `PORTFOLIO_URL`, cached 5 minutes), so a save reaches it
+  with no redeploy; its bundled copy only answers if the site can't be reached.
+  `npm run pull-content` in `worker/` refreshes that bundled copy before a SyncBot deploy.
 - **Messages**: reply, archive, Discord test; refresh the gaming videos now;
   rebuild the summaries from the kept history.
 

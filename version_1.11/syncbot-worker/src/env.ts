@@ -79,6 +79,13 @@ export interface Env {
 
   /** Comma-separated origins allowed to call /chat. */
   ALLOWED_ORIGINS: string;
+  /**
+   * The live portfolio.json the site serves (edited in its admin). Read and
+   * cached, so a save there reaches SyncBot within PORTFOLIO_TTL_SECONDS with
+   * no redeploy. Unset or unreachable: the copy bundled at deploy time.
+   */
+  PORTFOLIO_URL?: string;
+  PORTFOLIO_TTL_SECONDS?: string;
   /** User-Agent for Wikipedia / DuckDuckGo, which ask API clients to identify themselves. */
   SEARCH_USER_AGENT?: string;
 }

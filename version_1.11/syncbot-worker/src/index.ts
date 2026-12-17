@@ -28,7 +28,7 @@
  *
  * The browser sends only the question, the recent conversation and the web
  * toggle. The prompt is built here, so this is not an open proxy for anyone's
- * prompts; portfolio.json is bundled at deploy time. Redeploy after editing it.
+ * prompts; the profile is read from the site's live portfolio.json (see knowledge()).
  */
 
 import portfolioData from '../../data/portfolio.json';
@@ -72,18 +72,79 @@ const LIVE_TTL_MS = 15 * 60_000;
 
 /* --------------------------------------------------------------- knowledge */
 
-const portfolio = portfolioData as unknown as Portfolio;
-/** The old shape, still read by facts.ts and router.ts. */
-const profile: Profile = legacyProfile(portfolio);
+/**
+ * What SyncBot knows comes from the site's live portfolio.json (PORTFOLIO_URL),
+ * so a save in the site's admin reaches it within a few minutes, with no
+ * redeploy. Each isolate keeps the last good copy: the first question waits
+ * for it (up to FIRST_FETCH_MS), later ones never wait, because a stale copy
+ * is refreshed in the background with If-None-Match (a 304 costs nothing).
+ * A failed or malformed read keeps the copy it has; with none yet, the copy
+ * bundled at deploy time answers.
+ */
+interface Knowledge {
+  /** The old shape, still read by facts.ts and router.ts. */
+  profile: Profile;
+  dossier: Dossier;
+  builtAt: number;
+  source: 'live' | 'bundled';
+  etag: string | null;
+  checkedAt: number;
+}
 
-let dossierCache: { builtAt: number; dossier: Dossier } | null = null;
+const PORTFOLIO_TTL_DEFAULT_S = 300;
+const FIRST_FETCH_MS = 1_500;
 
-function dossier(): Dossier {
+function build(portfolio: Portfolio, source: Knowledge['source'], etag: string | null, now: number): Knowledge {
+  return { profile: legacyProfile(portfolio), dossier: portfolioDossier(portfolio), builtAt: now, source, etag, checkedAt: now };
+}
+
+const bundled = portfolioData as unknown as Portfolio;
+let current: Knowledge | null = null;
+let live: Portfolio | null = null;
+let refreshing: Promise<void> | null = null;
+
+async function refresh(env: Env, timeoutMs: number): Promise<void> {
+  const url = env.PORTFOLIO_URL?.trim();
+  if (!url) return;
   const now = Date.now();
-  if (!dossierCache || now - dossierCache.builtAt > DOSSIER_TTL_MS) {
-    dossierCache = { builtAt: now, dossier: portfolioDossier(portfolio) };
+  try {
+    const headers: Record<string, string> = { Accept: 'application/json', 'User-Agent': 'SyncBot (portfolio reader)' };
+    if (current?.source === 'live' && current.etag) headers['If-None-Match'] = current.etag;
+    const response = await fetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
+    if (response.status === 304 && current) {
+      current.checkedAt = now;
+      return;
+    }
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = (await response.json()) as Portfolio;
+    // Built before it replaces anything: a copy that will not build is refused.
+    const next = build(data, 'live', response.headers.get('ETag'), now);
+    if (!next.dossier.recordCount) throw new Error('no records');
+    live = data;
+    current = next;
+  } catch (error) {
+    console.warn(`portfolio: keeping the ${current?.source ?? 'bundled'} copy (${url}: ${error instanceof Error ? error.message : error})`);
+    if (current) current.checkedAt = now; // try again after the next TTL, not on every question
   }
-  return dossierCache.dossier;
+}
+
+async function knowledge(env: Env, ctx: ExecutionContext): Promise<Knowledge> {
+  const now = Date.now();
+  if (!current) {
+    await refresh(env, FIRST_FETCH_MS);
+    if (!current) current = build(bundled, 'bundled', null, now);
+    return current;
+  }
+  const ttl = int(env.PORTFOLIO_TTL_SECONDS, PORTFOLIO_TTL_DEFAULT_S) * 1000;
+  if (now - current.checkedAt > ttl && !refreshing) {
+    refreshing = refresh(env, 5_000).finally(() => (refreshing = null));
+    ctx.waitUntil(refreshing);
+  }
+  // Durations in the dossier are computed from "now": rebuild them hourly.
+  if (now - current.builtAt > DOSSIER_TTL_MS) {
+    current = { ...build(current.source === 'live' && live ? live : bundled, current.source, current.etag, now), checkedAt: current.checkedAt };
+  }
+  return current;
 }
 
 /* -------------------------------------------------------------- candidates */
@@ -633,13 +694,14 @@ async function chat(
   }
   if (!body) return json({ error: 'bad_request' }, 400, cors);
 
+  const known = await knowledge(env, ctx);
+  const { profile, dossier: knowledgeBase } = known;
   const { info } = profile;
-  const knowledge = dossier();
 
   // Contact card, experience totals, "who are you": looked up, zero model calls.
   const looked = fastAnswer({
     profile,
-    dossier: knowledge,
+    dossier: knowledgeBase,
     question: body.question,
     history: body.history,
     modelLabel: 'free open models (GPT-OSS and Qwen on Groq, GLM and Gemma on the host, more on OpenRouter), picked per question',
@@ -647,7 +709,7 @@ async function chat(
   });
   if (looked) return json({ answer: looked, route: 'instant' }, 200, cors);
 
-  const intent = classify({ profile, dossier: knowledge, question: body.question, history: body.history, forceWeb: body.web });
+  const intent = classify({ profile, dossier: knowledgeBase, question: body.question, history: body.history, forceWeb: body.web });
 
   const book = ledger(env);
   const begun = await book.begin({
@@ -680,7 +742,7 @@ async function chat(
   let records = '';
   if (intent.profile) {
     const lastAsked = body.history.filter((turn) => turn.role === 'user').slice(-2).map((turn) => turn.content);
-    const picked = retrieve(knowledge.chunks, [body.question, ...lastAsked].join(' '), PROFILE_BUDGET_CHARS);
+    const picked = retrieve(knowledgeBase.chunks, [body.question, ...lastAsked].join(' '), PROFILE_BUDGET_CHARS);
     records = `RECORDS:\n${picked.map((item) => `[${item.topic}]\n${item.text}`).join('\n\n')}`;
   }
 
@@ -690,7 +752,7 @@ async function chat(
       firstName: info.first_name,
       site: info.website_domain_name || info.website_base_url,
       now: new Date(now),
-      core: knowledge.core,
+      core: knowledgeBase.core,
       records,
       web,
       sources,
@@ -833,6 +895,7 @@ export default {
 
     if (pathname === '/health' && request.method === 'GET') {
       const limits = await status(request, env, ctx);
+      const known = await knowledge(env, ctx);
       const ready = limits.rows.filter((row) => row.group === 'core' && row.state === 'ready');
       return json(
         {
@@ -840,7 +903,9 @@ export default {
           available: ready.length > 0,
           label: ready[0]?.label ?? 'a cloud language model',
           search: limits.rows.some((row) => row.group === 'search' && row.state === 'ready'),
-          records: dossier().recordCount,
+          records: known.dossier.recordCount,
+          // Where SyncBot's profile came from: the site's live file or the deploy-time copy.
+          profile: { source: known.source, built: new Date(known.builtAt).toISOString(), checked: new Date(known.checkedAt).toISOString() },
           // Whether visitor passes need a solved human check (HUMAN_CHECK_SECRET set).
           humancheck: !!env.HUMAN_CHECK_SECRET,
           limits,
