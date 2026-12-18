@@ -62,7 +62,16 @@ export async function publishContent(env: Env, text: string, message: string): P
       return { ok: true, detail: `committed ${String(done.commit?.sha ?? '').slice(0, 7)}`, url: done.commit?.html_url };
     }
     // The file changed in between (another save): read it again and retry once.
-    if (put.status !== 409 && put.status !== 422) return { ok: false, detail: `GitHub answered ${put.status} saving the file` };
+    if (put.status !== 409 && put.status !== 422) {
+      let why = '';
+      try {
+        why = String(((await put.json()) as { message?: string }).message ?? '').slice(0, 200);
+      } catch {
+        why = '';
+      }
+      const hint = put.status === 403 || put.status === 404 ? ' (the token needs Contents: Read and write on ' + repo + ')' : put.status === 401 ? ' (the token is wrong or has expired)' : '';
+      return { ok: false, detail: `GitHub answered ${put.status} saving the file${why ? ': ' + why : ''}${hint}` };
+    }
   }
   return { ok: false, detail: 'the file kept changing on GitHub; try again' };
 }
