@@ -1,15 +1,18 @@
 /**
  * Everything the Overview shows, read from the summaries (1.10's
- * admin/lib/Dashboard.php). Every query is bounded by a range of days and runs
- * on a primary key or index: stats_daily by (metric, day), visitor_days by
- * day, sessions by (day, started). Each period is compared with the same
- * number of days just before it.
+ * admin/lib/Dashboard.php) in one round trip: per-day counts from stats_daily
+ * by (metric, day), unique visitors from the uniq counters of the period's
+ * days, or of its whole months once they are folded (a year is a dozen month
+ * rows). Each period is compared with the same number of days just before it.
+ * The recent visits come from the archive's newest visit records.
  */
 
 import type { Env } from '../env';
 import { offsetMinutes } from '../env';
 import { addDays, dayOf, hourOf } from '../lib/util';
+import * as U from '../lib/uniq';
 import { pageLabel, VITALS } from '../rollup/vocab';
+import { recentVisits } from './conversations';
 
 type Dims = Record<string, Record<string, number>>;
 
@@ -54,6 +57,16 @@ export interface Overview {
     languages: Record<string, number>;
     networks: Record<string, number>;
   };
+  /** Where visitors were, as the host places them */
+  location: {
+    countries: [string, number][];
+    regions: [string, number][];
+    cities: [string, number][];
+    postals: [string, number][];
+    coords: { lat: number; lon: number; place: string; n: number }[];
+    timezones: [string, number][];
+    networks: [string, number][];
+  };
   speed: { key: string; label: string; unit: string; count: number; p75: number | null; good: number; poor: number; goodAt: number; poorAt: number }[];
   errors: [string, number][];
   outbound: [string, number][];
@@ -74,6 +87,8 @@ export interface Kpi {
 
 export interface Recent {
   sid: string;
+  /** Month of the record (the visit page's link) */
+  m: string;
   fp: string;
   started: number;
   seconds: number;
@@ -88,7 +103,46 @@ export interface Recent {
   outcome: string;
 }
 
-export async function overview(env: Env, days: number, names: Record<string, string>): Promise<Overview> {
+/**
+ * The uniq periods that make up [from, to]: whole months already folded
+ * ("2026-11"), and single days for the rest.
+ */
+export function periodsFor(from: string, to: string, compacted: string): string[] {
+  const out: string[] = [];
+  let day = from;
+  while (day <= to) {
+    const month = day.slice(0, 7);
+    const last = addDays(addDays(month + '-01', 32).slice(0, 7) + '-01', -1);
+    if (day === month + '-01' && last <= to && compacted !== '' && last <= compacted) {
+      out.push(month);
+      day = addDays(last, 1);
+      continue;
+    }
+    out.push(day);
+    day = addDays(day, 1);
+  }
+  return out;
+}
+
+/** Unique counts per metric and dim, from the periods' counters merged. */
+function uniques(rows: { metric: string; dim: string; sk: string }[]): Record<string, Record<string, number>> {
+  const merged = new Map<string, U.Sk>();
+  for (const r of rows) {
+    const key = r.metric + '\u0001' + r.dim;
+    const sk = U.fromText(r.sk);
+    const have = merged.get(key);
+    if (have) U.merge(have, sk);
+    else merged.set(key, sk);
+  }
+  const out: Record<string, Record<string, number>> = {};
+  for (const [key, sk] of merged) {
+    const at = key.indexOf('\u0001');
+    (out[key.slice(0, at)] ??= {})[key.slice(at + 1)] = U.count(sk);
+  }
+  return out;
+}
+
+export async function overview(env: Env, days: number, names: Record<string, string>, compacted: string): Promise<Overview> {
   const offset = offsetMinutes(env);
   const today = dayOf(Date.now(), offset);
   const from = addDays(today, -(days - 1));
@@ -97,22 +151,37 @@ export async function overview(env: Env, days: number, names: Record<string, str
 
   const marks = METRICS.map(() => '?').join(',');
   const dimsSql = `SELECT metric, dim, SUM(value) AS n FROM stats_daily WHERE metric IN (${marks}) AND day BETWEEN ? AND ? GROUP BY metric, dim`;
-  const [cur, prev, kNow, kBefore, perDay, perDayPrev, chVisitors, questions, audienceRows, recentRows, hours] = await env.DB.batch<any>([
+  const periods = JSON.stringify(periodsFor(from, today, compacted));
+  const [cur, prev, uNow, uBefore, perDay, perDayPrev, questions, hours, detailRows] = await env.DB.batch<any>([
     env.DB.prepare(dimsSql).bind(...METRICS, from, today),
     env.DB.prepare(`SELECT metric, dim, SUM(value) AS n FROM stats_daily WHERE metric IN ('sessions','engaged','engaged_sec','stage','contact') AND day BETWEEN ? AND ? GROUP BY metric, dim`).bind(prevFrom, prevTo),
-    env.DB.prepare('SELECT COUNT(DISTINCT vkey) AS visitors, COUNT(DISTINCT CASE WHEN is_new = 1 THEN vkey END) AS fresh FROM visitor_days WHERE day BETWEEN ? AND ?').bind(from, today),
-    env.DB.prepare('SELECT COUNT(DISTINCT vkey) AS visitors, COUNT(DISTINCT CASE WHEN is_new = 1 THEN vkey END) AS fresh FROM visitor_days WHERE day BETWEEN ? AND ?').bind(prevFrom, prevTo),
+    env.DB.prepare('SELECT metric, dim, sk FROM uniq WHERE period IN (SELECT value FROM json_each(?))').bind(periods),
+    env.DB.prepare("SELECT metric, dim, sk FROM uniq WHERE period IN (SELECT value FROM json_each(?)) AND metric IN ('all', 'new')").bind(JSON.stringify(periodsFor(prevFrom, prevTo, compacted))),
     env.DB.prepare("SELECT metric, day, SUM(value) AS n FROM stats_daily WHERE metric IN ('visitors', 'views') AND day BETWEEN ? AND ? GROUP BY metric, day").bind(from, today),
     env.DB.prepare("SELECT day, SUM(value) AS n FROM stats_daily WHERE metric = 'visitors' AND day BETWEEN ? AND ? GROUP BY day").bind(prevFrom, prevTo),
-    env.DB.prepare('SELECT channel, COUNT(DISTINCT vkey) AS n FROM sessions WHERE day BETWEEN ? AND ? GROUP BY channel').bind(from, today),
     env.DB.prepare("SELECT dim, SUM(value) AS n FROM stats_daily WHERE metric = 'bot_q' AND day BETWEEN ? AND ? GROUP BY dim ORDER BY n DESC LIMIT 300").bind(from, today),
-    env.DB.prepare('SELECT vkey, is_new, country, city, device_type, browser, os, screen, lang, network FROM visitor_days WHERE day BETWEEN ? AND ? ORDER BY day').bind(from, today),
-    env.DB.prepare('SELECT sid, fp, started, seconds, path, channel, referrer_host, country, city, device_type, is_returning, stage, outcome FROM sessions ORDER BY day DESC, started DESC LIMIT 12'),
     env.DB.prepare("SELECT metric, day, dim, value FROM stats_daily WHERE metric IN ('hour', 'hour_views') AND day IN (?, ?)").bind(today, addDays(today, -1)),
+    env.DB.prepare('SELECT grp, counts FROM detail_daily WHERE period IN (SELECT value FROM json_each(?))').bind(periods),
   ]);
+  // Visits by place in detail: the periods' rows added up.
+  const detail: Record<string, Record<string, number>> = {};
+  for (const r of detailRows.results as { grp: string; counts: string }[]) {
+    let map: Record<string, number> = {};
+    try {
+      map = JSON.parse(r.counts);
+    } catch {
+      map = {};
+    }
+    const into = (detail[r.grp] ??= {});
+    for (const [v, n] of Object.entries(map)) into[v] = (into[v] ?? 0) + n;
+  }
 
   const dims = toDims(cur.results);
   const before = toDims(prev.results);
+  const u = uniques(uNow.results);
+  const ub = uniques(uBefore.results);
+  const kNow = { results: [{ visitors: u.all?.[''] ?? 0, fresh: u.new?.[''] ?? 0 }] };
+  const kBefore = { results: [{ visitors: ub.all?.[''] ?? 0, fresh: ub.new?.[''] ?? 0 }] };
 
   const kpi = (d: Dims, v: { visitors: number; fresh: number }): Kpi => {
     const sessions = d.sessions?.[''] ?? 0;
@@ -165,8 +234,7 @@ export async function overview(env: Env, days: number, names: Record<string, str
   const goal = dims.goal ?? {};
 
   /* channels */
-  const chVis: Record<string, number> = {};
-  for (const r of chVisitors.results) chVis[r.channel] = r.n;
+  const chVis: Record<string, number> = u.ch ?? {};
   const hostsBy: Record<string, string[]> = {};
   for (const [key] of Object.entries(dims.host ?? {}).sort((a, b) => b[1] - a[1])) {
     const at = key.indexOf('|');
@@ -265,30 +333,32 @@ export async function overview(env: Env, days: number, names: Record<string, str
     outcomes: { Answered: answers.ok ?? 0, 'Stopped by visitor': answers.stopped ?? 0, Error: answers.error ?? 0 },
   };
 
-  /* audience: each visitor once, as they were on their first day in the period */
-  const seen = new Map<number, boolean>();
-  let fresh = 0;
-  const groups: Record<string, Record<string, number>> = { devices: {}, countries: {}, cities: {}, browsers: {}, systems: {}, screens: {}, languages: {}, networks: {} };
-  for (const r of audienceRows.results) {
-    if (seen.has(r.vkey)) {
-      if (r.is_new && !seen.get(r.vkey)) {
-        seen.set(r.vkey, true);
-        fresh++;
-      }
-      continue;
-    }
-    seen.set(r.vkey, !!r.is_new);
-    if (r.is_new) fresh++;
-    const city = r.city ? r.city + (r.country ? ', ' + r.country : '') : '';
-    const pairs: [string, string][] = [
-      ['devices', r.device_type], ['countries', r.country], ['cities', city], ['browsers', r.browser],
-      ['systems', r.os], ['screens', r.screen], ['languages', r.lang], ['networks', r.network],
-    ];
-    for (const [group, value] of pairs) {
-      const label = value === '' || value === null ? 'Unknown' : value;
-      groups[group][label] = (groups[group][label] ?? 0) + 1;
-    }
-  }
+  /* audience: unique visitors in each group over the period */
+  const fresh = u.new?.[''] ?? 0;
+  const everyone = u.all?.[''] ?? 0;
+  const groups: Record<string, Record<string, number>> = {
+    devices: u.dv ?? {}, countries: u.co ?? {}, cities: detail.ci ?? {}, browsers: u.br ?? {},
+    systems: u.os ?? {}, screens: u.scr ?? {}, languages: u.lang ?? {}, networks: detail.net ?? {},
+  };
+  const ranked = (counts: Record<string, number> | undefined, limit: number): [string, number][] =>
+    Object.entries(counts ?? {}).sort((a, b) => b[1] - a[1]).slice(0, limit);
+  const coords = ranked(detail.ll, 15)
+    .filter(([key]) => key !== 'Unknown')
+    .map(([key, n]) => {
+      const at = key.indexOf('|');
+      const [lat, lon] = key.slice(0, at === -1 ? undefined : at).split(',').map(Number);
+      return { lat, lon, place: at === -1 ? '' : key.slice(at + 1), n };
+    })
+    .filter((c) => Number.isFinite(c.lat) && Number.isFinite(c.lon));
+  const location: Overview['location'] = {
+    countries: ranked(u.co, 15),
+    regions: ranked(detail.rg, 15),
+    cities: ranked(detail.ci, 15),
+    postals: ranked(detail.po, 15),
+    coords,
+    timezones: ranked(detail.tz, 12),
+    networks: ranked(detail.net, 15),
+  };
   const top = (counts: Record<string, number>, limit: number) => {
     const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
     const out = Object.fromEntries(entries.slice(0, limit));
@@ -318,15 +388,7 @@ export async function overview(env: Env, days: number, names: Record<string, str
     return { key, label: v.label, unit: v.unit, count, p75, good: count ? Math.round((100 * good) / count) : 0, poor: count ? Math.round((100 * poor) / count) : 0, goodAt: v.good, poorAt: v.poor };
   });
 
-  const recent: Recent[] = recentRows.results.map((r: any) => {
-    let p: string[] = [];
-    try {
-      p = JSON.parse(r.path);
-    } catch {
-      p = [];
-    }
-    return { ...r, path: p };
-  });
+  const recent: Recent[] = await recentVisits(env, 12);
 
   return {
     range: { from, to: today, days, prev_from: prevFrom, prev_to: prevTo },
@@ -354,7 +416,7 @@ export async function overview(env: Env, days: number, names: Record<string, str
     bot,
     audience: {
       new: fresh,
-      returning: Math.max(0, seen.size - fresh),
+      returning: Math.max(0, everyone - fresh),
       devices: top(groups.devices, 3),
       countries: top(groups.countries, 7),
       cities: top(groups.cities, 7),
@@ -364,6 +426,7 @@ export async function overview(env: Env, days: number, names: Record<string, str
       languages: top(groups.languages, 5),
       networks: top(groups.networks, 6),
     },
+    location,
     speed,
     errors: Object.entries(sorted(dims.js_error ?? {})).slice(0, 8),
     outbound: Object.entries(sorted(dims.outbound ?? {})).slice(0, 8),

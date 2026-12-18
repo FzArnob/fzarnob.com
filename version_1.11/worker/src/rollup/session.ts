@@ -3,9 +3,9 @@
  * changes it, and what it adds to the per-day counts.
  *
  * The rules are 1.10's (admin/lib/Rollup.php, buildDay and sessionRow), made
- * incremental: a visit's state is kept in sessions.st, a later batch carries
- * on from it, and the visit's share of the day's counts is taken away and
- * added again as it changes (contribution before and after).
+ * incremental: a visit's state is kept in its record in the archive (v_YYYYMM),
+ * a later batch carries on from it, and the visit's share of the day's counts
+ * is taken away and added again as it changes (contribution before and after).
  */
 
 import { clip, dayOf, hash32, hourOf } from '../lib/util';
@@ -46,7 +46,7 @@ export const F = {
   FORM: 512,
 } as const;
 
-/** What a visit carries from one batch to the next (sessions.st, JSON). */
+/** What a visit carries from one batch to the next (its archive record's "st"). */
 export interface St {
   first: number;
   last: number;
@@ -70,6 +70,12 @@ export interface St {
   lang: string;
   net: string;
   scr: string;
+  /** Region, postal code, "lat,lon", time zone name, network number (from the host) */
+  rg: string;
+  po: string;
+  ll: string;
+  tzn: string;
+  asn: number;
   f: number;
   /** page view id => [page tag, case slug or '', longest seconds, day counted on] */
   pv: Record<string, [string, string, number, string]>;
@@ -88,6 +94,11 @@ export interface Who {
   lang: string;
   net: string;
   scr: string;
+  rg: string;
+  po: string;
+  ll: string;
+  tzn: string;
+  asn: number;
 }
 
 export function newState(first: Ev, who: Who, returning: boolean): St {

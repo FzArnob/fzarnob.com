@@ -62,7 +62,7 @@ ${filter !== 'all' ? `<input type="hidden" name="filter" value="${e(filter)}" />
     out += `<a class="citem${c.chat_id === selected ? ' is-on' : ''}" href="${e(url({ chat: c.chat_id, before }))}">
       <b>${e(c.title !== '' ? c.title : 'Untitled chat')}</b>
       <p><span class="mono">${e(c.fp.slice(-6))}</span><span>${e(bits)}</span><span>${e(fmt(c.last_at, 'H:i', offset))}</span></p>
-      <p><span class="pill">${c.questions} question${c.questions === 1 ? '' : 's'}</span>${c.model ? `<span class="pill">${e(c.model)}</span>` : ''}${c.web ? '<span class="pill">web search</span>' : ''}${c.error ? '<span class="pill bad">error</span>' : ''}${c.returning_visitor ? '<span class="pill">returning</span>' : ''}</p></a>`;
+      <p><span class="pill">${c.questions} question${c.questions === 1 ? '' : 's'}</span>${c.model ? `<span class="pill">${e(c.model)}</span>` : ''}${c.web ? '<span class="pill">web search</span>' : ''}${c.error ? '<span class="pill bad">error</span>' : ''}${c.returning_visitor ? '<span class="pill">returning</span>' : ''}${c.fresh ? '<span class="pill good" title="Since the last summary run">new</span>' : ''}</p></a>`;
   }
   out += `<div class="clist-foot">${before !== '' ? `<a class="button" href="${e(url({ before: '' }))}">Newest</a>` : ''}${list.next ? `<a class="button" href="${e(url({ before: list.next }))}">Older →</a>` : ''}</div></div></section>`;
 
@@ -73,7 +73,7 @@ ${filter !== 'all' ? `<input type="hidden" name="filter" value="${e(filter)}" />
     out += `<div class="thread-head"><div><h2>${e(thread.title !== '' ? thread.title : 'Untitled chat')}</h2><div class="facts">
       <span class="pill">visitor&nbsp;<span class="mono">${e(thread.fp.slice(-6))}</span></span>${where.length ? `<span class="pill">${e(where.join(' · '))}</span>` : ''}
       ${thread.returning_visitor ? '<span class="pill">returning</span>' : ''}<span class="pill">${thread.msgs.length} messages</span><span class="pill">${e(fmt(thread.started, 'j M Y, H:i', offset))}</span></div></div>
-      ${thread.sid ? `<a class="link" href="${SELF}?view=session&amp;key=${encodeURIComponent(thread.sid)}">See this visit →</a>` : ''}</div><div class="thread">`;
+      ${thread.sid && !thread.fresh ? `<a class="link" href="${SELF}?view=session&amp;key=${encodeURIComponent(thread.sid)}&amp;m=${encodeURIComponent(thread.vm)}">See this visit →</a>` : ''}</div><div class="thread">`;
     let askedAt: number | null = null;
     for (const m of thread.msgs) {
       const took = m.r === 'bot' && askedAt !== null ? Math.max(0, (m.at - askedAt) / 1000) : null;
@@ -141,7 +141,7 @@ export function visitView(v: Visit | null, names: Record<string, string>, offset
   } catch {
     p = [];
   }
-  const where = [s.city, s.country].filter(Boolean).join(', ');
+  const where = [s.city, s.region, s.country].filter(Boolean).join(', ');
   out += `<section class="card wide"><div class="facts big">
     <span class="pill">visitor&nbsp;<span class="mono">${e(String(s.fp).slice(-6))}</span></span>
     ${where ? `<span class="pill">${e(where)}</span>` : ''}
@@ -156,7 +156,7 @@ export function visitView(v: Visit | null, names: Record<string, string>, offset
 
   const facts = Object.entries(v.facts);
   if (facts.length) {
-    out += `<section class="card wide"><div class="card-head"><h2>Device and network</h2><span class="sub">as the visit's first batch reported them</span></div>
+    out += `<section class="card wide"><div class="card-head"><h2>Place, device and network</h2><span class="sub">as the visit's first batch reported them</span></div>
     <div class="table-wrap"><table class="table"><tbody>${facts.map(([k, val]) => `<tr><td class="name">${e(k)}</td><td class="detail">${e(val)}</td></tr>`).join('')}</tbody></table></div></section>`;
   }
 
@@ -186,11 +186,18 @@ export function contentView(
   history: { id: number; saved: number }[],
   offset: number,
   error: string | null,
+  publish: { on: boolean; last: { last_run: number; detail: string } | null } = { on: false, last: null },
 ): string {
   let out = `<header class="head"><div><h1>Content</h1><p class="muted">Everything the site shows comes from <code>portfolio.json</code>. Every save keeps the previous version.
     ${saved ? 'Last saved here ' + e(fmt(saved, 'j M Y, H:i', offset)) + '.' : 'Not edited here yet: the copy built into the site is live.'}</p></div>
     <div class="editor-actions"><a class="button" href="/data/portfolio.json" target="_blank" rel="noopener">View the file ↗</a><a class="button" href="${SELF}?download=portfolio">Download</a></div></header>
-  <div class="banner">SyncBot reads this same file from the site: a save here reaches its answers within about 5 minutes, with no redeploy.</div>`;
+  ${
+    publish.on
+      ? `<div class="banner">The site and SyncBot read <code>/data/portfolio.json</code> as a static file. Saves are kept here; <b>Sync live</b> (in the side bar, while there are changes) publishes them: a commit to GitHub, which the host builds and deploys in about 3 minutes${
+          publish.last ? ` (last: ${e(fmt(publish.last.last_run, 'j M, H:i', offset))}, ${e(publish.last.detail.replace(/ https:\/\/\S+$/, ''))})` : ''
+        }.</div>`
+      : '<div class="banner warn">Saves are kept here; <b>Sync live</b> needs the secret GITHUB_TOKEN to publish them to the site (see the README).</div>'
+  }`;
   if (error || !portfolio) return out + `<div class="banner error">${e(error ?? 'portfolio.json could not be read.')}</div>`;
   const value = portfolio[section];
   const isList = Array.isArray(value);
@@ -233,19 +240,23 @@ export interface Upkeep {
   gaming: { last: string; detail: string } | null;
   /** Database sizes in bytes, as SQLite reports them (null where it does not) */
   main: number | null;
-  raw: number | null;
+  archives: { db: number; bytes: number | null; limit: number }[];
+  months: { month: string; backedUp: boolean }[];
   writesToday: number;
   writesBudget: number;
   skipped: number;
+  lastRun: number;
+  nextRun: number;
+  note: string;
 }
 
 const D1_MAX = 500 * 1024 * 1024;
 
-function size(bytes: number | null, label: string): string {
-  if (bytes === null) return '';
-  const pct = Math.round((100 * bytes) / D1_MAX);
+function size(bytes: number | null, label: string, limit = D1_MAX): string {
+  if (bytes === null) return `<span class="pill">${e(label)}: size not reported here</span>`;
+  const pct = Math.round((100 * bytes) / limit);
   const cls = pct >= 90 ? 'bad' : pct >= 75 ? 'warn' : 'good';
-  return `<span class="pill ${cls}">${e(label)}: ${(bytes / 1048576).toFixed(1)} MB of 500 (${pct}%)</span>`;
+  return `<span class="pill ${cls}">${e(label)}: ${(bytes / 1048576).toFixed(1)} MB of ${Math.round(limit / 1048576)} (${pct}%)</span>`;
 }
 
 export function messagesView(messages: MessageRow[], discord: boolean, csrf: string, offset: number, upkeep: Upkeep): string {
@@ -273,15 +284,23 @@ export function messagesView(messages: MessageRow[], discord: boolean, csrf: str
     }
     out += '</div>';
   }
+  const used = upkeep.archives.reduce((n, a) => n + (a.bytes ?? 0), 0);
+  const capacity = upkeep.archives.reduce((n, a) => n + a.limit, 0);
+  const backedUp = upkeep.months.filter((m) => m.backedUp).length;
   out += `<section class="card wide"><div class="card-head"><h2>Site upkeep</h2></div>
-    <p class="muted">The gaming videos are refreshed from YouTube every day${gaming ? ` (last: ${e(gaming.last)}, ${e(gaming.detail)})` : ''}. The summaries can be built again from the kept history.</p>
-    <div class="facts">${size(upkeep.main, 'Summaries and messages')}${size(upkeep.raw, 'Raw history')}
+    <p class="muted">The summaries are brought up to date every two hours${upkeep.lastRun ? ` (last: ${e(fmt(upkeep.lastRun, 'j M, H:i', offset))}, next: ${e(fmt(upkeep.nextRun, 'H:i', offset))})` : ''}; <b>Refresh now</b> in the side bar does it at once.
+    The gaming videos are refreshed from YouTube every day${gaming ? ` (last: ${e(gaming.last)}, ${e(gaming.detail)})` : ''}.</p>
+    <div class="facts">${size(upkeep.main, 'Summaries (main)')}
       <span class="pill">Summary writes today: ${upkeep.writesToday.toLocaleString('en-US')} of ${upkeep.writesBudget.toLocaleString('en-US')}</span>
       ${upkeep.skipped ? `<span class="pill warn">${upkeep.skipped} unreadable batch(es) skipped</span>` : ''}</div>
-    ${upkeep.main !== null && upkeep.main > 0.75 * D1_MAX ? '<p class="banner warn">The summaries database is filling up: the free plan stops at 500 MB. The Workers Paid plan ($5 a month) gives 10 GB.</p>' : ''}
-    <p class="muted">The raw history lets its oldest month go by itself when it passes its limit; the summaries keep every visit.</p>
+    <h3>Archive</h3>
+    <p class="muted">Raw batches, visit records, conversations, messages and content, in ${upkeep.archives.length} databases: ${(used / 1048576).toFixed(1)} MB of ${Math.round(capacity / 1048576).toLocaleString('en-US')} MB used.
+      ${upkeep.months.length} month(s) kept, ${backedUp} backed up (<code>npm run backup</code> in <code>worker/</code>). When the archives near full, the oldest month is let go, a backed-up one first; the summaries keep every count.</p>
+    <div class="facts">${upkeep.archives.map((a) => size(a.bytes, 'A' + a.db + (a.db === 1 ? ' (home)' : ''), a.limit)).join('')}</div>
+    ${upkeep.note ? `<p class="muted">Last check: ${e(upkeep.note)}</p>` : ''}
     <div class="editor-actions">
       <form method="post" action="${SELF}"><input type="hidden" name="action" value="refresh_gaming" /><input type="hidden" name="csrf" value="${e(csrf)}" /><button type="submit" class="button">Refresh the gaming videos now</button></form>
+      ${backedUp ? `<form method="post" action="${SELF}" onsubmit="return confirm('Let go of every backed-up month except this month and the last? Their raw batches and visit records leave the archive; your backup keeps them, and the summaries keep every count.');"><input type="hidden" name="action" value="drop_backed_up" /><input type="hidden" name="csrf" value="${e(csrf)}" /><button type="submit" class="button">Free space: let backed-up months go</button></form>` : ''}
       <form method="post" action="${SELF}" onsubmit="return confirm('Forget every summary and build them again from the kept raw history? Visits from months already let go will be lost.');"><input type="hidden" name="action" value="rebuild_summaries" /><input type="hidden" name="csrf" value="${e(csrf)}" /><button type="submit" class="button">Rebuild the summaries</button></form>
     </div></section>`;
   return out;

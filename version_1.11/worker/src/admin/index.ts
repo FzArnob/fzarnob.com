@@ -7,10 +7,14 @@ import type { Env } from '../env';
 import { num, offsetMinutes } from '../env';
 import { clientIp, html, json, redirect } from '../lib/http';
 import { dayOf } from '../lib/util';
-import { contentSaved, loadContent, writeContent } from '../content';
+import { contentSaved, loadContent, markPublished, unpublished, writeContent } from '../content';
 import { configured as discordConfigured, retryWaiting, test as testDiscord } from '../discord';
 import { refreshGaming } from '../gaming';
-import { rebuild, rollupStatus, rollupStep, type RollupStatus } from '../rollup/rollup';
+import { done as jobDone } from '../jobs';
+import { publishContent, publishing } from '../publish';
+import { archive, archiveNumbers, dbSize, dropMonth, forgetParts, limitOf, parts } from '../archive';
+import { monthOf } from '../lib/util';
+import { rebuild, rollupStatus, rollupWork, startRun, type RollupStatus } from '../rollup/rollup';
 import { forgetVocab, getVocab, vocabFrom } from '../rollup/vocab';
 import * as auth from './auth';
 import { chat, listChats, recentChats, visit } from './conversations';
@@ -83,7 +87,7 @@ async function get(request: Request, env: Env, ctx: ExecutionContext, session: a
     });
   }
   if (download === 'history') {
-    const row = await env.DB.prepare('SELECT json, saved FROM content_history WHERE id = ?').bind(Number(url.searchParams.get('id') || 0)).first<{ json: string; saved: number }>();
+    const row = await env.A1.prepare('SELECT json, saved FROM content_history WHERE id = ?').bind(Number(url.searchParams.get('id') || 0)).first<{ json: string; saved: number }>();
     if (!row) return new Response('Not found', { status: 404 });
     return new Response(row.json, {
       headers: { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="portfolio-${new Date(row.saved).toISOString().slice(0, 19).replace(/[T:]/g, '-')}.json"` },
@@ -98,22 +102,26 @@ async function get(request: Request, env: Env, ctx: ExecutionContext, session: a
   ctx.waitUntil(retryWaiting(env).catch(() => 0));
 
   let status: RollupStatus | null = null;
-  if (view === 'overview' || view === 'conversations' || view === 'session') {
-    try {
-      status = await rollupStatus(env);
-    } catch (error) {
-      status = null;
-      console.error('admin: status failed', String(error));
-    }
+  try {
+    status = await rollupStatus(env);
+  } catch (error) {
+    status = null;
+    console.error('admin: status failed', String(error));
   }
   const counts = { conversations: null as number | null, messages: null as number | null };
   try {
     counts.conversations = await recentChats(env, 7);
-    counts.messages = (await env.DB.prepare('SELECT COUNT(*) AS n FROM messages WHERE archived = 0').first<{ n: number }>())?.n ?? 0;
+    counts.messages = (await env.A1.prepare('SELECT COUNT(*) AS n FROM messages WHERE archived = 0').first<{ n: number }>())?.n ?? 0;
   } catch {
     /* the counts are a nicety */
   }
-  const page: Page = { view, csrf: session.csrf, offset, flash, status, counts };
+  let unsynced = false;
+  try {
+    unsynced = await unpublished(env);
+  } catch {
+    unsynced = false;
+  }
+  const page: Page = { view, csrf: session.csrf, offset, flash, status, counts, unsynced };
   let content = '';
 
   if (view === 'overview') {
@@ -122,13 +130,27 @@ async function get(request: Request, env: Env, ctx: ExecutionContext, session: a
     let error: string | null = null;
     let data = null;
     let empty = false;
-    try {
-      empty = !(await env.DB.prepare('SELECT EXISTS (SELECT 1 FROM sessions) AS any').first<{ any: number }>())?.any;
-      if (!empty) data = await overview(env, days, (await getVocab(env)).names);
-    } catch (e) {
-      error = 'The overview could not be read: ' + String(e instanceof Error ? e.message : e);
+    // The numbers change only when a run is folded in: the page is kept until then
+    // (and until the day changes), so opening it again costs almost nothing.
+    const state = await env.DB.prepare(
+      "SELECT compacted, folded_id, last_run_end, EXISTS (SELECT 1 FROM stats_daily WHERE metric = 'sessions') AS any FROM rollup_state WHERE id = 1",
+    ).first<{ compacted: string; folded_id: number; last_run_end: number; any: number }>();
+    const cacheKey = new Request(
+      `https://admin-cache.invalid/overview?days=${days}&v=${state?.folded_id ?? 0}-${state?.last_run_end ?? 0}-${state?.compacted ?? ''}-${dayOf(Date.now(), offset)}-${new Date(Date.now() + offset * 60_000).getUTCHours()}`,
+    );
+    const cache = await adminCache();
+    const hit = cache ? await cache.match(cacheKey) : undefined;
+    if (hit) content = await hit.text();
+    else {
+      try {
+        empty = !state?.any;
+        if (!empty) data = await overview(env, days, (await getVocab(env)).names, state?.compacted ?? '');
+      } catch (e) {
+        error = 'The overview could not be read: ' + String(e instanceof Error ? e.message : e);
+      }
+      content = overviewView(data, days, offset, error, empty);
+      if (cache && data && !error) ctx.waitUntil(cache.put(cacheKey, new Response(content, { headers: { 'Cache-Control': 'max-age=7200' } })).catch(() => undefined));
     }
-    content = overviewView(data, days, offset, error, empty);
   } else if (view === 'conversations') {
     let range = Number(url.searchParams.get('days') ?? 30);
     if (![7, 30, 90, 0].includes(range)) range = 30;
@@ -151,7 +173,7 @@ async function get(request: Request, env: Env, ctx: ExecutionContext, session: a
     let error: string | null = null;
     let v = null;
     try {
-      v = await visit(env, url.searchParams.get('key') ?? '');
+      v = await visit(env, url.searchParams.get('key') ?? '', url.searchParams.get('m') ?? '');
     } catch (e) {
       error = 'The visit could not be read: ' + String(e instanceof Error ? e.message : e);
     }
@@ -160,27 +182,37 @@ async function get(request: Request, env: Env, ctx: ExecutionContext, session: a
     content = await contentPage(env, session, url.searchParams.get('section') ?? 'projects', null, offset);
   } else {
     const messages = (
-      await env.DB.prepare('SELECT id, name, email, subject, message, created, country, city, notified FROM messages WHERE archived = 0 ORDER BY created DESC LIMIT 200').all<MessageRow>()
+      await env.A1.prepare('SELECT id, name, email, subject, message, created, country, city, notified FROM messages WHERE archived = 0 ORDER BY created DESC LIMIT 200').all<MessageRow>()
     ).results;
-    const job = await env.DB.prepare("SELECT last_run, detail FROM jobs WHERE name = 'gaming'").first<{ last_run: number; detail: string }>();
-    const state = await env.DB.prepare('SELECT writes_day, writes, skipped FROM rollup_state WHERE id = 1').first<{ writes_day: string; writes: number; skipped: number }>();
+    const [jobs, stateRows] = await env.DB.batch<any>([
+      env.DB.prepare("SELECT name, last_run, detail FROM jobs WHERE name IN ('gaming', 'archive')"),
+      env.DB.prepare('SELECT writes_day, writes, skipped FROM rollup_state WHERE id = 1'),
+    ]);
+    const job = (jobs.results as { name: string; last_run: number; detail: string }[]).find((j) => j.name === 'gaming');
+    const check = (jobs.results as { name: string; last_run: number; detail: string }[]).find((j) => j.name === 'archive');
+    const state = stateRows.results[0] as { writes_day: string; writes: number; skipped: number } | undefined;
+    const { parts: kept } = await parts(env, true);
+    const months = [...new Set(kept.map((p) => p.month))].sort().map((month) => ({ month, backedUp: kept.filter((p) => p.month === month).every((p) => p.backed_up === 1) }));
     content = messagesView(messages, discordConfigured(env), session.csrf, offset, {
       gaming: job ? { last: new Date(job.last_run + offset * 60_000).toISOString().slice(0, 16).replace('T', ' '), detail: job.detail } : null,
       main: await dbSize(env.DB),
-      raw: await dbSize(env.RAW),
+      archives: await Promise.all(archiveNumbers(env).map(async (db) => ({ db, bytes: await dbSize(archive(env, db)!), limit: limitOf(env, db) }))),
+      months,
       writesToday: state && state.writes_day === new Date().toISOString().slice(0, 10) ? state.writes : 0,
       writesBudget: num(env.ROLLUP_DAILY_WRITES, 60_000),
       skipped: state?.skipped ?? 0,
+      lastRun: status?.last_run ?? 0,
+      nextRun: status?.next_run ?? 0,
+      note: check?.detail ?? '',
     });
   }
   return html(layout(page, content));
 }
 
-/** A database's size as SQLite reports it with every result (null where it does not, as in local development). */
-async function dbSize(db: SqlDatabase): Promise<number | null> {
+/** The admin's own cache (the Cache API: none on example.com or locally, which is fine). */
+async function adminCache(): Promise<Cache | null> {
   try {
-    const meta = (await db.prepare('SELECT 1').run()).meta as { size_after?: number };
-    return typeof meta.size_after === 'number' ? meta.size_after : null;
+    return await caches.open('admin');
   } catch {
     return null;
   }
@@ -197,8 +229,9 @@ async function contentPage(env: Env, session: auth.Session, sectionParam: string
   }
   const json = draft ?? JSON.stringify(portfolio?.[section] ?? null, null, 2);
   const saved = await contentSaved(env, 'portfolio');
-  const history = (await env.DB.prepare("SELECT id, saved FROM content_history WHERE key = 'portfolio' ORDER BY id DESC LIMIT 10").all<{ id: number; saved: number }>()).results;
-  return contentView(portfolio, section, json, draft !== null, session.csrf, saved, history, offset, loadError);
+  const history = (await env.A1.prepare("SELECT id, saved FROM content_history WHERE key = 'portfolio' ORDER BY id DESC LIMIT 10").all<{ id: number; saved: number }>()).results;
+  const last = await env.DB.prepare("SELECT last_run, detail FROM jobs WHERE name = 'publish'").first<{ last_run: number; detail: string }>();
+  return contentView(portfolio, section, json, draft !== null, session.csrf, saved, history, offset, loadError, { on: publishing(env), last });
 }
 
 /* ----------------------------------------------------------------- POST */
@@ -214,7 +247,7 @@ async function post(request: Request, env: Env, ctx: ExecutionContext, session: 
   if (action === 'build_summaries') {
     if (!session || !auth.checkCsrf(session, token)) return json({ error: 'Your session expired. Reload the page.' }, 403);
     try {
-      const did = await rollupStep(env, true);
+      const did = await rollupWork(env);
       return json(await rollupStatus(env, Math.max(0, did), did === -1));
     } catch (error) {
       console.error('admin: build step failed', String(error));
@@ -250,10 +283,14 @@ async function post(request: Request, env: Env, ctx: ExecutionContext, session: 
       if (problems.length) return again({ type: 'error', message: 'Not saved.', list: problems });
       doc[section] = value;
       if (doc.meta && typeof doc.meta === 'object') (doc.meta as Record<string, unknown>).updated = dayOf(Date.now(), offset);
-      await writeContent(env, 'portfolio', JSON.stringify(doc, null, 2) + '\n', true, url.origin);
+      const text = JSON.stringify(doc, null, 2) + '\n';
+      await writeContent(env, 'portfolio', text, true, url.origin);
       await writeContent(env, 'vocab', JSON.stringify(vocabFrom(doc)), false);
       forgetVocab();
-      return say({ type: 'success', message: `Saved "${section}". The site shows it within five minutes; the previous version is kept under Earlier versions.` }, SELF + '?view=content&section=' + encodeURIComponent(section));
+      return say(
+        { type: 'success', message: `Saved "${section}". Press Sync live (in the side bar) when you want the site and SyncBot to show it; the previous version is kept under Earlier versions.` },
+        SELF + '?view=content&section=' + encodeURIComponent(section),
+      );
     } catch (e) {
       return again({ type: 'error', message: 'Not saved: ' + String(e instanceof Error ? e.message : e) });
     }
@@ -262,8 +299,39 @@ async function post(request: Request, env: Env, ctx: ExecutionContext, session: 
     const result = await testDiscord(env);
     return say({ type: result.ok ? 'success' : 'error', message: 'Discord: ' + result.detail }, SELF + '?view=messages');
   }
+  if (action === 'sync_live') {
+    // The saved content becomes the site's static file: a commit; the host builds and deploys it.
+    const text = await loadContent(env, 'portfolio');
+    const published = await publishContent(env, text, 'Content updated in the admin');
+    await jobDone(env, 'publish', Date.now(), (published.ok ? 'ok: ' : 'failed: ') + published.detail + (published.url ? ' ' + published.url : ''));
+    if (published.ok) {
+      await markPublished(env, published.detail);
+      return say({ type: 'success', message: `Syncing live (${published.detail}): the site and SyncBot show the new content in about 3 minutes, once the host has built it.` });
+    }
+    return say({ type: 'error', message: 'Not synced: ' + published.detail + '. Nothing changed on the site; try again.' });
+  }
+  if (action === 'refresh_now') {
+    // A run over everything that has arrived; the page shows it going and drives its steps.
+    await startRun(env, Date.now());
+    return redirect(back);
+  }
+  if (action === 'drop_backed_up') {
+    const now = monthOf(Date.now());
+    const last = monthOf(Date.UTC(Number(now.slice(0, 4)), Number(now.slice(4)) - 2, 15));
+    const state = await env.DB.prepare('SELECT cur_month FROM rollup_state WHERE id = 1').first<{ cur_month: string }>();
+    const { parts: kept } = await parts(env, true);
+    const months = [...new Set(kept.map((p) => p.month))].filter(
+      (m) => m < last && (!state?.cur_month || m < state.cur_month) && kept.filter((p) => p.month === m).every((p) => p.backed_up === 1),
+    );
+    for (const m of months) {
+      await dropMonth(env, 'raw', m);
+      await dropMonth(env, 'visits', m);
+    }
+    forgetParts();
+    return say({ type: 'success', message: months.length ? `Let go: ${months.join(', ')}. Your backup keeps them; the summaries keep every count.` : 'No backed-up month could be let go yet.' }, SELF + '?view=messages');
+  }
   if (action === 'archive_message') {
-    await env.DB.prepare('UPDATE messages SET archived = 1 WHERE id = ?').bind(Number(form.get('id') ?? 0)).run();
+    await env.A1.prepare('UPDATE messages SET archived = 1 WHERE id = ?').bind(Number(form.get('id') ?? 0)).run();
     return say({ type: 'success', message: 'Message archived.' }, SELF + '?view=messages');
   }
   if (action === 'refresh_gaming') {

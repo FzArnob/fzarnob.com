@@ -42,7 +42,7 @@ export function configured(env: Env): boolean {
 export async function notify(env: Env, m: ContactMessage): Promise<boolean> {
   if (!configured(env)) return false;
   const since = Date.now() - HOUR;
-  const counts = await env.DB.prepare(
+  const counts = await env.A1.prepare(
     `SELECT SUM(notified = ${SENT} AND notified_at >= ?1) AS sent, SUM(notified = ${COVERED} AND notified_at >= ?1) AS covered, SUM(created >= ?1) AS received FROM messages WHERE created >= ?2`,
   )
     .bind(since, since - 86_400_000)
@@ -59,13 +59,13 @@ export async function notify(env: Env, m: ContactMessage): Promise<boolean> {
 }
 
 async function mark(env: Env, id: number, how: number): Promise<void> {
-  await env.DB.prepare('UPDATE messages SET notified = ?, notified_at = ? WHERE id = ?').bind(how, Date.now(), id).run();
+  await env.A1.prepare('UPDATE messages SET notified = ?, notified_at = ? WHERE id = ?').bind(how, Date.now(), id).run();
 }
 
 /** Messages of the last day whose notification did not go out. Stops at the first failure. */
 export async function retryWaiting(env: Env, limit = 3): Promise<number> {
   if (!configured(env)) return 0;
-  const rows = await env.DB.prepare(
+  const rows = await env.A1.prepare(
     `SELECT id, name, email, subject, message, created, country, city FROM messages WHERE notified = ${PENDING} AND archived = 0 AND created >= ? ORDER BY created, id LIMIT ?`,
   )
     .bind(Date.now() - 86_400_000, limit)

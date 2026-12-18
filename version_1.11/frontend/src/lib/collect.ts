@@ -27,7 +27,7 @@
  * colour scheme...), once.
  */
 
-import { getApiHost, getProfileId, visitorId } from './api';
+import { getApiHost, getProfileId, visitorId, visitorSince } from './api';
 
 const MAX_ITEMS = 50;
 const MAX_WAIT_MS = 60_000;
@@ -278,6 +278,7 @@ function envelope(items: Queued[]): string {
       lang: navigator.language || '',
       ref: state?.ref || 'direct',
       tz,
+      fs: visitorSince(),
       ...(envDue(state) ? { env: environment() } : {}),
     },
     e: items.filter((item) => item.k === 'e').map(({ k: _k, ...rest }) => rest),

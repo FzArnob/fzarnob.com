@@ -4,9 +4,9 @@
  *
  * The batch is checked for its shape, given what only the server knows (when it
  * arrived, the IP, the user agent, the host's location and network for the
- * IP, a few request headers), compressed and stored as one row in the raw
- * database. That is the whole cost of a batch: one Worker request, one row
- * written. The minute job reads it later (src/rollup).
+ * IP, a few request headers), compressed and stored as one row in the
+ * archive (src/archive.ts). That is the whole cost of a batch: one Worker
+ * request, one row written. The summaries read it on their next run (src/rollup).
  *
  * Body JSON (sent as text/plain so no browser sends a preflight first):
  *   v 1 · p profile · vid device id · sent ms · ctx {sr, cd, tzo, lang, ref, tz, env?}
@@ -18,7 +18,7 @@
 import type { Env } from './env';
 import { clientIp, geoOf, originAllowed, readText } from './lib/http';
 import { clip, gzip } from './lib/util';
-import { insertBatch } from './raw';
+import { insertBatch } from './archive';
 
 const MAX_BYTES = 262_144;
 const MAX_EVENTS = 300;
@@ -93,7 +93,7 @@ export async function handleCollect(request: Request, env: Env): Promise<Respons
   };
 
   try {
-    await insertBatch(env, stored.rcv, await gzip(JSON.stringify(stored)));
+    await insertBatch(env, stored.rcv, await gzip(JSON.stringify(stored)), messages.length ? 1 : 0);
   } catch (error) {
     console.error('collect: not stored', String(error));
     return new Response('The batch could not be stored.', { status: 500 });

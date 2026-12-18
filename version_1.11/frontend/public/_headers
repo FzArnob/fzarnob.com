@@ -12,3 +12,7 @@
 
 /view/static/*
   Cache-Control: public, max-age=86400
+
+# The content as built into the site: the page's fallback when /data/*.json fails.
+/data/static/*
+  Cache-Control: public, max-age=3600

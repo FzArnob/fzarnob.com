@@ -67,9 +67,30 @@ export function visitorId(): string {
     if (!id) {
       id = crypto.randomUUID();
       localStorage.setItem('visitor.id', id);
+      localStorage.setItem('visitor.since', String(Date.now()));
     }
     return id;
   } catch {
     return '';
+  }
+}
+
+/**
+ * When this browser's visitor id was made (unix ms): the summaries tell new
+ * visitors from returning ones with it, with no lookup of their own. An id made
+ * before this was kept says 1: seen before, day unknown.
+ */
+export function visitorSince(): number {
+  try {
+    visitorId();
+    let since = localStorage.getItem('visitor.since');
+    if (!since) {
+      since = '1';
+      localStorage.setItem('visitor.since', since);
+    }
+    const n = Number(since);
+    return Number.isFinite(n) && n > 0 ? n : 1;
+  } catch {
+    return 0;
   }
 }

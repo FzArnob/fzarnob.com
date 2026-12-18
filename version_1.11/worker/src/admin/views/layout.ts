@@ -18,6 +18,8 @@ export interface Page {
   flash: Flash | null;
   status: RollupStatus | null;
   counts: { conversations: number | null; messages: number | null };
+  /** Saved content not yet published: the side bar offers "Sync live" */
+  unsynced?: boolean;
 }
 
 const NAV: Record<string, Record<string, [string, string, 'conversations' | 'messages' | null]>> = {
@@ -47,7 +49,11 @@ export function layout(page: Page, content: string): string {
             ${e(label)}${value ? `<em title="${count === 'conversations' ? 'Active in the last 7 days' : 'In the inbox'}">${value}</em>` : ''}</a>`;
     }
   }
-  const fresh = s && s.ready && s.last_step ? `<span title="New visits are summarised every minute, and whenever the admin is opened">Up to date at ${e(fmt(s.last_step, 'H:i', page.offset))}</span>` : '';
+  const fresh = s
+    ? `<form method="post" action="${SELF}" class="refresh"><input type="hidden" name="action" value="refresh_now" /><input type="hidden" name="csrf" value="${e(page.csrf)}" />
+        <span title="The summaries are brought up to date every two hours">${s.last_run ? 'Updated ' + e(fmt(s.last_run, 'H:i', page.offset)) + (s.ready ? ' · next ' + e(fmt(s.next_run, 'H:i', page.offset)) : '') : 'Not summarised yet'}</span>
+        ${s.ready ? '<button type="submit" class="button small">Refresh now</button>' : ''}</form>`
+    : '';
   const flash = page.flash
     ? `<div class="banner ${e(page.flash.type)}">${e(page.flash.message)}${page.flash.list?.length ? '<ul>' + page.flash.list.map((l) => `<li>${e(l)}</li>`).join('') + '</ul>' : ''}</div>`
     : '';
@@ -57,7 +63,7 @@ export function layout(page: Page, content: string): string {
         <div class="build-head"><b id="build-title">Adding the newest visits</b><span id="build-percent">${s!.percent}%</span></div>
         <div class="progress"><i id="build-bar" style="width:${s!.percent}%"></i></div>
         <p id="build-text" class="muted">Starting…</p>
-        <p class="build-note">${s!.paused ? 'The summaries have used today’s write allowance; what is waiting is added after 00:00 UTC.' : 'New visits wait in small batches and are added here in short steps; the page refreshes when they are in.'}</p>
+        <p class="build-note">${s!.paused ? 'The summaries have used today’s write allowance; what is waiting is added after 00:00 UTC.' : 'New visits are added every two hours, in short steps; while this page is open they go one after another, and it refreshes when they are in.'}</p>
       </div>`
     : '';
   return `<!DOCTYPE html>
@@ -78,6 +84,13 @@ export function layout(page: Page, content: string): string {
     <a class="brand" href="${SELF}"><img src="${SELF}assets/favicon.svg" alt="" /> <span>Admin</span></a>
     <nav>${nav}</nav>
     <div class="side-foot">
+      ${
+        page.unsynced
+          ? `<form method="post" action="${SELF}" class="refresh sync"><input type="hidden" name="action" value="sync_live" /><input type="hidden" name="csrf" value="${e(page.csrf)}" />
+        <span title="Content saved in the admin that the site and SyncBot don't show yet">Content changes not live yet</span>
+        <button type="submit" class="button small primary">Sync live</button></form>`
+          : ''
+      }
       ${fresh}
       <a href="/" target="_blank" rel="noopener">Open the site ↗</a>
       <a href="${SELF}?logout=1">Sign out</a>

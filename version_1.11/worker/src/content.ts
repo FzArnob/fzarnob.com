@@ -1,7 +1,7 @@
 /**
  * The site's content: data/portfolio.json and data/gaming_videos.json.
  *
- * The admin saves them to SQLite (table content); the site reads them at the same
+ * The admin saves them to the archive's A1 (table content); the site reads them at the same
  * paths as before. Until something has been saved, the copies built into the
  * site (frontend/dist/data) are served, so a fresh deploy needs no seeding.
  *
@@ -14,7 +14,34 @@
 import type { Env } from './env';
 import { sha256Hex } from './lib/util';
 
-export type ContentKey = 'portfolio' | 'gaming_videos' | 'vocab';
+export type ContentKey = 'portfolio' | 'gaming_videos' | 'vocab' | 'published';
+
+/**
+ * Saved content not yet published (the admin's "Sync live" shows while this is
+ * true): the saved portfolio's etag differs from the one last published.
+ */
+export async function unpublished(env: Env): Promise<boolean> {
+  const rows = (await env.A1.prepare("SELECT key, json, etag FROM content WHERE key IN ('portfolio', 'published')").all<{ key: string; json: string; etag: string }>()).results;
+  const saved = rows.find((r) => r.key === 'portfolio');
+  if (!saved) return false;
+  const published = rows.find((r) => r.key === 'published');
+  if (!published) return true;
+  try {
+    return (JSON.parse(published.json) as { etag?: string }).etag !== saved.etag;
+  } catch {
+    return true;
+  }
+}
+
+/** Marks the saved portfolio as published. */
+export async function markPublished(env: Env, detail: string): Promise<void> {
+  const saved = await readContentRow(env, 'portfolio');
+  if (!saved) return;
+  const json = JSON.stringify({ etag: saved.etag, at: Date.now(), detail });
+  await env.A1.prepare('INSERT INTO content (key, json, etag, updated) VALUES (?, ?, ?, ?) ON CONFLICT (key) DO UPDATE SET json = excluded.json, etag = excluded.etag, updated = excluded.updated')
+    .bind('published', json, saved.etag, Date.now())
+    .run();
+}
 
 export const FILES: Record<string, ContentKey> = {
   '/data/portfolio.json': 'portfolio',
@@ -25,7 +52,7 @@ const MAX_AGE = 300;
 const KEEP_HISTORY = 30;
 
 export async function readContentRow(env: Env, key: ContentKey): Promise<{ json: string; etag: string; updated: number } | null> {
-  return env.DB.prepare('SELECT json, etag, updated FROM content WHERE key = ?').bind(key).first();
+  return env.A1.prepare('SELECT json, etag, updated FROM content WHERE key = ?').bind(key).first();
 }
 
 /** The built-in copy of a file, from the site's static assets. */
@@ -43,7 +70,7 @@ export async function loadContent(env: Env, key: ContentKey): Promise<string> {
 
 /** Whether the file has been saved in the admin (false: the built-in copy is live). */
 export async function contentSaved(env: Env, key: ContentKey): Promise<number | null> {
-  const row = await env.DB.prepare('SELECT updated FROM content WHERE key = ?').bind(key).first<{ updated: number }>();
+  const row = await env.A1.prepare('SELECT updated FROM content WHERE key = ?').bind(key).first<{ updated: number }>();
   return row ? row.updated : null;
 }
 
@@ -55,15 +82,15 @@ export async function writeContent(env: Env, key: ContentKey, json: string, back
   if (backup) {
     // The text as it was before this save, whether saved or built in.
     const before = await loadContent(env, key);
-    statements.push(env.DB.prepare('INSERT INTO content_history (key, json, saved) VALUES (?, ?, ?)').bind(key, before, now));
+    statements.push(env.A1.prepare('INSERT INTO content_history (key, json, saved) VALUES (?, ?, ?)').bind(key, before, now));
     statements.push(
-      env.DB.prepare('DELETE FROM content_history WHERE key = ? AND id NOT IN (SELECT id FROM content_history WHERE key = ? ORDER BY id DESC LIMIT ?)').bind(key, key, KEEP_HISTORY),
+      env.A1.prepare('DELETE FROM content_history WHERE key = ? AND id NOT IN (SELECT id FROM content_history WHERE key = ? ORDER BY id DESC LIMIT ?)').bind(key, key, KEEP_HISTORY),
     );
   }
   statements.push(
-    env.DB.prepare('INSERT INTO content (key, json, etag, updated) VALUES (?, ?, ?, ?) ON CONFLICT (key) DO UPDATE SET json = excluded.json, etag = excluded.etag, updated = excluded.updated').bind(key, json, etag, now),
+    env.A1.prepare('INSERT INTO content (key, json, etag, updated) VALUES (?, ?, ?, ?) ON CONFLICT (key) DO UPDATE SET json = excluded.json, etag = excluded.etag, updated = excluded.updated').bind(key, json, etag, now),
   );
-  await env.DB.batch(statements);
+  await env.A1.batch(statements);
   if (cacheBase) await purge(cacheBase, key);
 }
 

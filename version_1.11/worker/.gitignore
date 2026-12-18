@@ -2,3 +2,4 @@ node_modules/
 .deploy-state/
 .dev.vars
 scripts/out/
+backup/

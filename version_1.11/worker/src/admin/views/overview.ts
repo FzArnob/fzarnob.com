@@ -129,11 +129,13 @@ export function overviewView(o: Overview | null, days: number, offset: number, e
   const a = o.audience;
   out += `<div class="grid g3"><section class="card"><div class="card-head"><h2>Visitors</h2></div><h3 class="first">New and returning</h3>${seg({ New: a.new, Returning: a.returning }, ['var(--s1)', 'var(--s2)'])}
     <h3>Device</h3>${seg(a.devices, ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--faint)'])}<h3>Operating system</h3>${barsOf(a.systems)}</section>
-  <section class="card"><div class="card-head"><h2>Places</h2><span class="sub">visitors</span></div>${barsOf(a.countries)}<h3>Cities</h3>${barsOf(a.cities)}</section>
+  <section class="card"><div class="card-head"><h2>Places</h2><span class="sub">countries by visitors, cities by visits</span></div>${barsOf(a.countries)}<h3>Cities</h3>${barsOf(a.cities)}</section>
   <section class="card"><div class="card-head"><h2>Browsers and screens</h2><span class="sub">visitors</span></div>${barsOf(a.browsers)}<h3>Screen widths</h3>${barsOf(a.screens)}</section></div>
   <div class="grid g3"><section class="card"><div class="card-head"><h2>Languages</h2><span class="sub">the browser's first language</span></div>${barsOf(a.languages)}</section>
-  <section class="card"><div class="card-head"><h2>Networks</h2><span class="sub">internet provider or company network</span></div>${barsOf(a.networks)}</section>
+  <section class="card"><div class="card-head"><h2>Networks</h2><span class="sub">visits, by internet provider or company network</span></div>${barsOf(a.networks)}</section>
   <section class="card"><div class="card-head"><h2>Looks chosen</h2><span class="sub">switches in the look picker</span></div>${bars(o.themes)}</section></div>`;
+
+  out += locationSection(o.location);
 
   let speed = '';
   const measured = o.speed.filter((s) => s.count);
@@ -156,7 +158,7 @@ export function overviewView(o: Overview | null, days: number, offset: number, e
   else {
     out += '<div class="table-wrap"><table class="table sessions"><thead><tr><th>When</th><th>Visitor</th><th>From</th><th>Path</th><th class="r">Time</th><th>Outcome</th></tr></thead><tbody>';
     for (const s of o.recent) {
-      const href = `${SELF}?view=session&amp;key=${encodeURIComponent(s.sid)}`;
+      const href = `${SELF}?view=session&amp;key=${encodeURIComponent(s.sid)}&amp;m=${encodeURIComponent(s.m)}`;
       const where = [s.city, s.country].filter(Boolean).join(', ') || 'Unknown';
       out += `<tr class="row-link" data-href="${href}"><td class="muted"><a href="${href}">${e(ago(s.started, offset))}</a></td>
         <td><div class="who"><span class="mono">${e(s.fp.slice(-6))}${s.is_returning ? ' <span class="pill">returning</span>' : ''}</span><small>${e(where + ' · ' + (s.device_type || 'Unknown'))}</small></div></td>
@@ -166,4 +168,34 @@ export function overviewView(o: Overview | null, days: number, offset: number, e
     out += '</tbody></table></div>';
   }
   return out + '</section>';
+}
+
+/** Where visitors were, in detail: the host's place for each visitor's network address. */
+function locationSection(l: Overview['location']): string {
+  const table = (rows: [string, number][], head: string, empty: string, unit = 'Visits') => {
+    if (!rows.length) return `<p class="bars-empty">${e(empty)}</p>`;
+    const top = Math.max(1, rows[0][1]);
+    return `<div class="table-wrap"><table class="table"><thead><tr><th>${e(head)}</th><th class="r">${e(unit)}</th></tr></thead><tbody>${rows
+      .map(([label, count]) => `<tr><td class="name">${e(label)}</td><td class="r">${n(count)}<span class="inbar" style="width:${Math.round((50 * count) / top)}px"></span></td></tr>`)
+      .join('')}</tbody></table></div>`;
+  };
+  let coords = '<p class="bars-empty">No coordinates in this period.</p>';
+  if (l.coords.length) {
+    const top = Math.max(1, l.coords[0].n);
+    coords = `<div class="table-wrap"><table class="table"><thead><tr><th>Coordinates</th><th>Place</th><th class="r">Visits</th></tr></thead><tbody>${l.coords
+      .map((c) => {
+        const at = `${c.lat.toFixed(2)}, ${c.lon.toFixed(2)}`;
+        const map = `https://www.openstreetmap.org/?mlat=${c.lat}&amp;mlon=${c.lon}#map=10/${c.lat}/${c.lon}`;
+        return `<tr><td class="mono"><a href="${map}" target="_blank" rel="noopener noreferrer">${e(at)} ↗</a></td><td class="name">${e(c.place || '–')}</td><td class="r">${n(c.n)}<span class="inbar" style="width:${Math.round((50 * c.n) / top)}px"></span></td></tr>`;
+      })
+      .join('')}</tbody></table></div>`;
+  }
+  return `<section class="card wide"><div class="card-head"><h2>Where visitors were</h2><span class="sub">placed by the host from the visitor's network address · countries by unique visitors, the rest by visits · coordinates are the city's, not the visitor's</span></div>
+  <div class="grid g3 flush"><div><h3>Countries</h3>${table(l.countries, 'Country', 'No visitors in this period.', 'Visitors')}</div>
+  <div><h3>Regions</h3>${table(l.regions, 'Region', 'No regions in this period.')}</div>
+  <div><h3>Cities</h3>${table(l.cities, 'City', 'No cities in this period.')}</div></div>
+  <div class="grid g3 flush"><div><h3>Postal codes</h3>${table(l.postals, 'Postal code', 'No postal codes in this period.')}</div>
+  <div><h3>Coordinates</h3>${coords}</div>
+  <div><h3>Time zones</h3>${table(l.timezones, 'Time zone', 'No time zones in this period.')}</div></div>
+  <div><h3>Network providers</h3>${table(l.networks, 'Network (AS number)', 'No networks in this period.')}</div></section>`;
 }

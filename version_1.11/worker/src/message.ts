@@ -45,7 +45,7 @@ export async function handleMessage(request: Request, env: Env, ctx: ExecutionCo
   }
 
   const ip = clientIp(request);
-  const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM messages WHERE created >= ? AND ip = ?').bind(now - 3_600_000, ip).first<{ n: number }>();
+  const recent = await env.A1.prepare('SELECT COUNT(*) AS n FROM messages WHERE created >= ? AND ip = ?').bind(now - 3_600_000, ip).first<{ n: number }>();
   if ((recent?.n ?? 0) >= num(env.MESSAGES_PER_IP_HOUR, 5)) {
     return json({ success: false, message: 'Too many messages from your network in the last hour. Please try again later, or email directly.' }, 429);
   }
@@ -56,8 +56,9 @@ export async function handleMessage(request: Request, env: Env, ctx: ExecutionCo
   const agent = clip(request.headers.get('User-Agent') ?? '', 300);
   const fp = typeof input.vid === 'string' ? clip(input.vid, 64) : '';
   const day = dayOf(now, offsetMinutes(env));
-  const [inserted] = await env.DB.batch<{ id: number }>([
-    env.DB.prepare('INSERT INTO messages (name, email, subject, message, created, ip, country, city, agent, fp) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id').bind(
+  // The message goes to the archive (A1), its count to the summaries.
+  const inserted = await env.A1.prepare('INSERT INTO messages (name, email, subject, message, created, ip, country, city, agent, fp) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id')
+    .bind(
       name,
       email,
       subject,
@@ -68,10 +69,15 @@ export async function handleMessage(request: Request, env: Env, ctx: ExecutionCo
       city,
       agent,
       fp,
-    ),
-    env.DB.prepare("INSERT INTO stats_daily (metric, day, dim, value) VALUES ('contact', ?, '', 1) ON CONFLICT (metric, day, dim) DO UPDATE SET value = value + 1").bind(day),
-  ]);
-  const id = inserted.results[0]?.id ?? 0;
+    )
+    .first<{ id: number }>();
+  const id = inserted?.id ?? 0;
+  ctx.waitUntil(
+    env.DB.prepare("INSERT INTO stats_daily (metric, day, dim, value) VALUES ('contact', ?, '', 1) ON CONFLICT (metric, day, dim) DO UPDATE SET value = value + 1")
+      .bind(day)
+      .run()
+      .catch((error) => console.error('message: count not added', String(error))),
+  );
 
   ctx.waitUntil(
     notify(env, { id, name, email, subject, message, created: now, country, city }).catch((error) => console.error('message: notification failed', String(error))),

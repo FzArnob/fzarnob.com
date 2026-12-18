@@ -1,19 +1,22 @@
 /**
- * The minute job (cron "* * * * *"): summaries every minute, the rest when due.
- *   - summaries: one step (src/rollup) when batches are waiting;
+ * The minute job (cron "* * * * *"). Most minutes it only reads one row:
+ *   - the summaries: a run every ROLLUP_EVERY_MINUTES (2 hours), done in
+ *     steps, one a minute, until it is through (src/rollup);
+ *   - between runs: fold a finished day's unique counters into its month's;
  *   - every 10 minutes: Discord notifications that did not go out;
- *   - daily: refresh the gaming videos; make next month's raw table; keep the
- *     raw history under RAW_KEEP_MB by dropping its oldest summarised month.
+ *   - hourly: measure the archives, move a filling month on to the next one,
+ *     and let the oldest month go when all of them together near full;
+ *   - daily: refresh the gaming videos.
+ * One thing per invocation: each has 10 ms of CPU on the free plan.
  */
 
 import type { Env } from './env';
-import { num } from './env';
+import { archiveNumbers, dropMonth, limitOf, measure, parts } from './archive';
 import { retryWaiting } from './discord';
 import { refreshGaming } from './gaming';
-import { dropMonth, ensureMonth, months } from './raw';
-import { rollupStep } from './rollup/rollup';
+import { monthOf } from './lib/util';
+import { compactDay, tick } from './rollup/rollup';
 import { getVocab } from './rollup/vocab';
-import { monthOf, nextMonth } from './lib/util';
 
 const MINUTE = 60_000;
 
@@ -22,7 +25,7 @@ async function due(env: Env, name: string, every: number, now: number): Promise<
   return !row || now - row.last_run >= every;
 }
 
-async function done(env: Env, name: string, now: number, detail: string): Promise<void> {
+export async function done(env: Env, name: string, now: number, detail: string): Promise<void> {
   await env.DB.prepare('INSERT INTO jobs (name, last_run, detail) VALUES (?, ?, ?) ON CONFLICT (name) DO UPDATE SET last_run = excluded.last_run, detail = excluded.detail')
     .bind(name, now, detail.slice(0, 500))
     .run();
@@ -32,7 +35,6 @@ export async function scheduled(env: Env, scheduledTime: number): Promise<void> 
   const now = scheduledTime || Date.now();
   const minute = new Date(now).getUTCMinutes();
 
-  // Housekeeping on its own minutes, so one invocation does one thing (each has 10 ms of CPU).
   if (minute % 10 === 3) {
     if (await due(env, 'notify', 9 * MINUTE, now)) {
       const sent = await retryWaiting(env);
@@ -41,7 +43,7 @@ export async function scheduled(env: Env, scheduledTime: number): Promise<void> 
     return;
   }
   if (minute === 17) {
-    if (await due(env, 'raw', 23 * 60 * MINUTE, now)) await done(env, 'raw', now, await keepRawSmall(env, now));
+    if (await due(env, 'archive', 50 * MINUTE, now)) await done(env, 'archive', now, await upkeep(env, now));
     return;
   }
   if (minute === 37 && new Date(now).getUTCHours() === 21) {
@@ -58,28 +60,38 @@ export async function scheduled(env: Env, scheduledTime: number): Promise<void> 
     }
     return;
   }
-  await rollupStep(env, false);
+  const what = await tick(env, now);
+  if (what === 'idle') await compactDay(env, now);
 }
 
-/** Makes next month's table ahead of time, and drops the oldest summarised months while the raw history is too big. */
-async function keepRawSmall(env: Env, now: number): Promise<string> {
-  await ensureMonth(env, monthOf(now));
-  await ensureMonth(env, nextMonth(monthOf(now)));
-  const limit = num(env.RAW_KEEP_MB, 420) * 1024 * 1024;
+/**
+ * Measures the archives (and moves this month on when its archive is full).
+ * When all of them together pass 90%, lets the oldest month go, one already
+ * backed up first. Never this month or the last, nor one the summaries have
+ * not read yet. Returns what it did, for the jobs table.
+ */
+export async function upkeep(env: Env, now: number): Promise<string> {
+  const dbs = await measure(env, now);
+  if (!dbs.length) return 'sizes not reported here';
+  const used = dbs.reduce((n, d) => n + d.bytes, 0);
+  const capacity = archiveNumbers(env).reduce((n, db) => n + limitOf(env, db), 0);
+  const share = used / capacity;
+  let note = `archives ${(used / 1048576).toFixed(1)} MB of ${(capacity / 1048576).toFixed(0)} MB`;
+  if (share < 0.9) return note;
+
   const state = await env.DB.prepare('SELECT cur_month FROM rollup_state WHERE id = 1').first<{ cur_month: string }>();
-  const sizes = (await env.DB.prepare('SELECT month, bytes FROM raw_months WHERE dropped = 0 ORDER BY month').all<{ month: string; bytes: number }>()).results;
-  // Stored bytes plus a quarter for SQLite's own pages.
-  let total = sizes.reduce((n, r) => n + r.bytes, 0) * 1.25;
-  const dropped: string[] = [];
-  const present = new Set(await months(env));
-  for (const row of sizes) {
-    if (total <= limit) break;
-    // Only months the summaries have finished with, and never the current one.
-    if (!state || row.month >= state.cur_month || row.month >= monthOf(now)) break;
-    if (present.has(row.month)) await dropMonth(env, row.month);
-    await env.DB.prepare('UPDATE raw_months SET dropped = 1 WHERE month = ?').bind(row.month).run();
-    total -= row.bytes * 1.25;
-    dropped.push(row.month);
-  }
-  return dropped.length ? 'dropped ' + dropped.join(', ') : `raw ${(total / 1048576).toFixed(1)} MB`;
+  const thisMonth = monthOf(now);
+  const lastMonth = monthOf(Date.UTC(Number(thisMonth.slice(0, 4)), Number(thisMonth.slice(4)) - 2, 15));
+  const months = [...new Set((await parts(env, true)).parts.map((p) => p.month))].filter(
+    (m) => m < lastMonth && (!state?.cur_month || m < state.cur_month),
+  );
+  const backed = (await parts(env)).parts;
+  const pick =
+    months.find((m) => backed.filter((p) => p.month === m).every((p) => p.backed_up)) ?? months[0];
+  if (!pick) return note + ' · nearly full, and no month can be let go yet';
+  await dropMonth(env, 'raw', pick);
+  await dropMonth(env, 'visits', pick);
+  note += ` · let ${pick} go${backed.filter((p) => p.month === pick).every((p) => p.backed_up) ? ' (backed up)' : ' (NOT backed up)'}`;
+  console.warn('archive:', note);
+  return note;
 }
