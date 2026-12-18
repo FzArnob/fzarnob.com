@@ -6,7 +6,9 @@
  */
 
 import type { Env } from './env';
-import { writeContent } from './content';
+import { readContentRow, writeContent } from './content';
+import { sha256Hex } from './lib/util';
+import { publishContent } from './publish';
 
 const PER_PAGE = 50;
 const API = 'https://www.googleapis.com/youtube/v3';
@@ -40,7 +42,35 @@ function kind(durationSeconds: number, title: string): Video['video_type'] {
   return /live|stream|streaming|livestream/i.test(title) ? 'stream' : 'video';
 }
 
-export async function refreshGaming(env: Env, cacheBase?: string): Promise<{ success: boolean; message: string; total_videos?: number; total_pages?: number }> {
+/**
+ * The site reads /data/gaming_videos.json as a static file: a refresh publishes
+ * it (a commit; the build service deploys it, src/publish.ts) when a video was added
+ * or removed, when the last publish is a week old (view counts), or when $force
+ * (the admin's button). Returns what happened, or null when nothing was due.
+ */
+async function publishGaming(env: Env, data: { pages: { videos: { video_url: string }[] }[] }, force: boolean): Promise<string | null> {
+  const ids = data.pages.flatMap((p) => p.videos.map((v) => v.video_url)).join('\n');
+  const key = (await sha256Hex(ids)).slice(0, 20);
+  const last = await readContentRow(env, 'published_gaming');
+  let prev: { key?: string; at?: number } = {};
+  try {
+    prev = last ? JSON.parse(last.json) : {};
+  } catch {
+    prev = {};
+  }
+  const due = force || prev.key !== key || Date.now() - (prev.at ?? 0) > 7 * 86_400_000;
+  if (!due) return null;
+  const why = prev.key !== key ? 'videos added or removed' : force ? 'refreshed in the admin' : 'weekly view counts';
+  const result = await publishContent(env, JSON.stringify(data, null, 2) + '\n', `Gaming videos updated (${why})`, 'gaming_videos.json');
+  if (result.ok) await writeContent(env, 'published_gaming', JSON.stringify({ key, at: Date.now(), detail: result.detail }), false);
+  return (result.ok ? 'published, ' : 'not published: ') + result.detail;
+}
+
+export async function refreshGaming(
+  env: Env,
+  cacheBase?: string,
+  force = false,
+): Promise<{ success: boolean; message: string; total_videos?: number; total_pages?: number; published?: string | null }> {
   if (!env.YOUTUBE_API_KEY) return { success: false, message: 'No YouTube API key: set the secret YOUTUBE_API_KEY.' };
   try {
     const handle = env.YOUTUBE_CHANNEL_HANDLE;
@@ -86,7 +116,8 @@ export async function refreshGaming(env: Env, cacheBase?: string): Promise<{ suc
       pages,
     };
     await writeContent(env, 'gaming_videos', JSON.stringify(data), false, cacheBase);
-    return { success: true, message: 'Videos updated successfully', total_videos: total, total_pages: pages.length };
+    const published = await publishGaming(env, data, force);
+    return { success: true, message: 'Videos updated successfully', total_videos: total, total_pages: pages.length, published };
   } catch (error) {
     console.error('gaming: refresh failed', String(error));
     return { success: false, message: String(error instanceof Error ? error.message : error) };

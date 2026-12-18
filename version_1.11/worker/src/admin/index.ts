@@ -335,13 +335,21 @@ async function post(request: Request, env: Env, ctx: ExecutionContext, session: 
     return say({ type: 'success', message: 'Message archived.' }, SELF + '?view=messages');
   }
   if (action === 'refresh_gaming') {
-    const result = await refreshGaming(env, url.origin);
+    const result = await refreshGaming(env, url.origin, true);
     if (result.success) {
       await env.DB.prepare("INSERT INTO jobs (name, last_run, detail) VALUES ('gaming', ?, ?) ON CONFLICT (name) DO UPDATE SET last_run = excluded.last_run, detail = excluded.detail")
         .bind(Date.now(), `${result.total_videos} videos`)
         .run();
     }
-    return say({ type: result.success ? 'success' : 'error', message: result.success ? `Gaming videos refreshed: ${result.total_videos} videos.` : 'Gaming videos not refreshed: ' + result.message }, SELF + '?view=messages');
+    return say(
+      {
+        type: result.success ? (result.published?.startsWith('not') ? 'warn' : 'success') : 'error',
+        message: result.success
+          ? `Gaming videos refreshed: ${result.total_videos} videos${result.published ? '; ' + result.published + (result.published.startsWith('published') ? ': the site shows them in about 3 minutes' : '') : ''}.`
+          : 'Gaming videos not refreshed: ' + result.message,
+      },
+      SELF + '?view=messages',
+    );
   }
   if (action === 'rebuild_summaries') {
     await rebuild(env);

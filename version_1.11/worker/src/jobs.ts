@@ -56,7 +56,7 @@ export async function scheduled(env: Env, scheduledTime: number): Promise<void> 
         base = undefined;
       }
       const result = await refreshGaming(env, base);
-      await done(env, 'gaming', now, result.success ? `${result.total_videos} videos` : 'failed: ' + result.message);
+      await done(env, 'gaming', now, result.success ? `${result.total_videos} videos${result.published ? ', ' + result.published : ''}` : 'failed: ' + result.message);
     }
     return;
   }

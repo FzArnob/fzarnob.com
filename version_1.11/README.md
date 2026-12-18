@@ -19,13 +19,12 @@ API call, which Chrome took for a deceptive site, and it blocks Discord. In
 SyncBot is unchanged: its own Worker (`syncbot-worker/`), in its own deployment. It
 reads the site's `/data/portfolio.json`, the same static file the page reads.
 
-**The site always loads.** Pages, scripts, images and `/data/portfolio.json` are
-static files: the host serves them without running the Worker, free and
-unlimited. Only `/api/*`, `/admin/` and the gaming list run the Worker (its
-100,000 requests a day); the gaming list falls back to its built-in copy
-(`/data/static/`) if the Worker can't answer. If a daily limit is reached,
-tracking waits in the visitor's browser and retries, and only the contact form
-shows an error until 00:00 UTC.
+**The site always loads.** Pages, scripts, images, `/data/portfolio.json` and
+`/data/gaming_videos.json` are static files: the host serves them without
+running the Worker, free and unlimited. Only `/api/*` (tracking, the contact
+form) and `/admin/` run the Worker (its 100,000 requests a day). If a daily
+limit is reached, tracking waits in the visitor's browser and retries, and only
+the contact form shows an error until 00:00 UTC.
 
 ```
 version_1.11/
@@ -154,11 +153,12 @@ out for five minutes). The same pages as 1.10, plus:
 
 ## Content
 
-`data/portfolio.json` is built into the site as a static file; the admin's
-**Sync live** publishes a new one (`worker/src/publish.ts`, below).
-`data/gaming_videos.json` is built in too, and the Worker serves the newest copy
-(`worker/src/content.ts`, cached five minutes): the list refreshes itself from
-YouTube every day (03:37 Dhaka) and keeps view counts current.
+`data/portfolio.json` and `data/gaming_videos.json` are built into the site as
+static files. The admin's **Sync live** publishes a new portfolio
+(`worker/src/publish.ts`, below). The gaming list refreshes itself from YouTube
+every day (03:37 Dhaka) and publishes itself the same way when a video was added
+or removed, or once a week for the view counts; the admin's **Refresh the gaming
+videos now** publishes at once.
 
 ### Sync live: publishing content
 

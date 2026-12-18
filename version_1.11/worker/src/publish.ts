@@ -28,12 +28,18 @@ export function publishing(env: Env): boolean {
   return !!env.GITHUB_TOKEN && !!env.GITHUB_REPO;
 }
 
-/** Commits $text as the content file. Returns what happened, for the admin's message. */
-export async function publishContent(env: Env, text: string, message: string): Promise<Published> {
+/** The repository path of a file in the site's data folder (next to portfolio.json). */
+export function dataPath(env: Env, name: string): string {
+  const portfolio = env.GITHUB_CONTENT_PATH || 'version_1.11/data/portfolio.json';
+  return portfolio.slice(0, portfolio.lastIndexOf('/') + 1) + name;
+}
+
+/** Commits $text as a data file (portfolio.json unless $name says otherwise). Returns what happened, for the admin's message. */
+export async function publishContent(env: Env, text: string, message: string, name = 'portfolio.json'): Promise<Published> {
   if (!publishing(env)) return { ok: false, detail: 'publishing is not set up (the secret GITHUB_TOKEN)' };
   const repo = env.GITHUB_REPO!;
   const branch = env.GITHUB_BRANCH || 'main';
-  const path = env.GITHUB_CONTENT_PATH || 'version_1.11/data/portfolio.json';
+  const path = dataPath(env, name);
   const api = `https://api.github.com/repos/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
   const headers = {
     Authorization: `Bearer ${env.GITHUB_TOKEN}`,

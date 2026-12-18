@@ -14,7 +14,7 @@
 import type { Env } from './env';
 import { sha256Hex } from './lib/util';
 
-export type ContentKey = 'portfolio' | 'gaming_videos' | 'vocab' | 'published';
+export type ContentKey = 'portfolio' | 'gaming_videos' | 'vocab' | 'published' | 'published_gaming';
 
 /**
  * Saved content not yet published (the admin's "Sync live" shows while this is
