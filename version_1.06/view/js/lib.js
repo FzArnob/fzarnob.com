@@ -1,6 +1,6 @@
-// const host = "http://localhost/farhanzaman.dev/version_1.06/backend/api";
-// const host = "http://192.168.0.108/farhanzaman.dev/version_1.06/backend/api";
-const host = "https://farhanzaman.dev/backend/api";
+// const host = "http://localhost/fzarnob.com/version_1.06/backend/api";
+// const host = "http://192.168.0.108/fzarnob.com/version_1.06/backend/api";
+const host = "https://fzarnob.com/backend/api";
 
 // SEND MESSAGE [CONTACT]
 function enableMessages() {

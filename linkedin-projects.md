@@ -115,7 +115,7 @@ Project pages on fzarnob.com show the new client names only after the site is bu
 - **Dates:** Sep 2025 – Ongoing
 - **Associated with:** Personal
 - **Skills:** serverless functions · Google Gemini · Groq · OpenRouter · WebLLM · React.js · TypeScript · Large Language Models (LLM) · AI Agents
-- **Media:** none on LinkedIn (no preview available). Links for reference: https://fzarnob.com/syncbot and https://github.com/FzArnob/farhanzaman.dev
+- **Media:** none on LinkedIn (no preview available). Links for reference: https://fzarnob.com/syncbot and https://github.com/FzArnob/fzarnob.com
 
 **Description:**
 

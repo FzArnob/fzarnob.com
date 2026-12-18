@@ -816,7 +816,7 @@ class Rollup
 
     /**
      * [channel, referring host] from where a visit came from. $ownHosts: the
-     * site's addresses besides the ones it has had (fzarnob.com, farhanzaman.dev,
+     * site's addresses besides the ones it has had (fzarnob.com, fzarnob.com,
      * fz.is-best.net), whose pages referring a visit only mean a reload or a second tab.
      */
     public static function channel(string $referrer, string $utmSource = '', array $ownHosts = array()): array

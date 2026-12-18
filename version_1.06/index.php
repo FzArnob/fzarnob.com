@@ -4,7 +4,7 @@ $requestUri = $_SERVER['REQUEST_URI'];
 // Remove leading and trailing slashes and any potential query strings
 $path = trim(parse_url($requestUri, PHP_URL_PATH), '/');
 
-$basePath = 'farhanzaman.dev/version_1.06';
+$basePath = 'fzarnob.com/version_1.06';
 if (strpos($path, $basePath) === 0) {
     $path = substr($path, strlen($basePath));
     $path = ltrim($path, '/');

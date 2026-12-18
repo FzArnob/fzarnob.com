@@ -4,7 +4,7 @@ INSERT INTO profile_info (profile_id, full_name, first_name, last_name, nick_nam
                           facebook_url, github_url, linkedin_url, whatsapp_url, created_date, updated_date, delete_flag)
 VALUES ('farhan', 'Farhan Zaman', 'Farhan', 'Zaman', 'Arnob', 'Sr.Software Engineer,AI Researcher,Art Enthusiast', 'I am all about tackling challenges head-on and finding creative solutions! Whether a complex issue or a simple puzzle, count me in. Know more about me below.', 'From a young age, my curiosity for technology and mathematics has been the driving force that led me to the world of programming and problem-solving, where challenges fuel my passion. I have strong programming skills and experience in Machine Learning and Artificial Intelligence, Image processing, contributing to research in Human Posture Classification. As a Sr.software engineer, I aspire to fuse AI and Computer Vision into the software industry, anticipating a future where AI revolutionizes software solutions. Beyond tech,I indulge in arts, digital arts, and photography. In college, I took on the role of General Secretary forthe Dhaka College Science Club (DCSC), organizing science fairs, while in university, I passionatelycontributed to impactful social initiatives as a Sr. Executive of the Brac University Community ServiceClub (BUCSC).',
         'view/static/intro.png', 'view/static/farhanzaman_resume.pdf', 'Drawing upon a wide range of skills and technical proficiencies, I excel in problem solving, critical thinking, and effective teamwork. My expertise extends to encompass business communication, interpersonal skills, and adaptability in dynamic environments. Additionally, I possess leadership qualities, polished presentation skills, and a keen sense of creativity. Proficient in Java, PHP, JavaScript, Python, and other languages, I am well-versed in leveraging frameworks such as SpringBoot, ReactJS, NodeJS, and more. With a self-motivated and organized approach, I consistently demonstrate exceptional time management and the ability to excel in various projects.',
-        'https://farhanzaman.dev', 'farhanzaman.dev',
+        'https://fzarnob.com', 'fzarnob.com',
         'For any professional inquiries or opportunities, or if you simply want to get in touch, please feel free to contact me using the provided contact details. I am readily available to discuss potential alliance, projects, or career prospects. Your interest is greatly appreciated, and I look forward to the possibility of working together.',
         'Dhaka, Bangladesh -1205', '(+880) 1521581368', '9876543210', 'farhanzamanarnob@gmail.com',
         'farhanzamanarnob@gmail.com', 'https://www.facebook.com/farhanzamanarnob/', 'https://github.com/FzArnob',
@@ -61,62 +61,62 @@ INSERT INTO achievement_items (name, description, certification_date, certificat
 VALUES ('Java Selenium',
         'TestDome is a provider of high-quality, online skills tests that use work-sample testing methodology to screen knowledge workers. Candidates are evaluated through small samples of actual work that show how they solve problems in the real world.',
         '2022-02-21', 'https://www.testdome.com/certificates/550c055c41aa429a88d9ea52f93f2228',
-        'https://cdn.jsdelivr.net/gh/FzArnob/farhanzaman.dev@main/release_1.0623/view/static/svg/selenium.svg', 1, 'Intermediate', '2023-06-26 15:29:13',
+        'https://cdn.jsdelivr.net/gh/FzArnob/fzarnob.com@main/release_1.0623/view/static/svg/selenium.svg', 1, 'Intermediate', '2023-06-26 15:29:13',
         '2023-06-26 00:14:18', 0, 'farhan');
 INSERT INTO achievement_items (name, description, certification_date, certification_url, certification_logo, duration,
                                level, created_date, updated_date, delete_flag, fk_profile_id)
 VALUES ('IELTS', 'IELTS Score: 7.0 - Strong proficiency in English language demonstrated.', '2022-02-21',
-        'https://www.britishcouncil.org.bd/en/exam/ielts', 'https://cdn.jsdelivr.net/gh/FzArnob/farhanzaman.dev@main/release_1.0623/view/static/svg/ielts.svg', 1,
+        'https://www.britishcouncil.org.bd/en/exam/ielts', 'https://cdn.jsdelivr.net/gh/FzArnob/fzarnob.com@main/release_1.0623/view/static/svg/ielts.svg', 1,
         'Intermediate', '2023-06-26 15:29:13', '2023-06-26 00:14:18', 0, 'farhan');
 INSERT INTO achievement_items (name, description, certification_date, certification_url, certification_logo, duration,
                                level, created_date, updated_date, delete_flag, fk_profile_id)
 VALUES ('BeeCrowd: Competitive Programming',
         'BeeCrowd is a global community of developers committed to keep evolving as students and professionals.',
         '2023-06-25', 'https://www.beecrowd.com.br/judge/en/profile/151481',
-        'https://cdn.jsdelivr.net/gh/FzArnob/farhanzaman.dev@main/release_1.0623/view/static/svg/beecrowd.svg', 1, 'Intermediate', '2023-06-26 15:29:13',
+        'https://cdn.jsdelivr.net/gh/FzArnob/fzarnob.com@main/release_1.0623/view/static/svg/beecrowd.svg', 1, 'Intermediate', '2023-06-26 15:29:13',
         '2023-06-26 00:14:18', 0, 'farhan');
 INSERT INTO achievement_items (name, description, certification_date, certification_url, certification_logo, duration,
                                level, created_date, updated_date, delete_flag, fk_profile_id)
 VALUES ('Python',
         'Python (Basic): It covers topics like Scalar Types, Operators and Control Flow, Strings, Collections and Iteration, Modularity, Objects and Types and Classes',
         '2021-12-02', 'https://www.hackerrank.com/certificates/3859fe77dc98',
-        'https://cdn.jsdelivr.net/gh/FzArnob/farhanzaman.dev@main/release_1.0623/view/static/svg/python.svg', 1, 'Basic', '2023-06-26 15:29:13', '2023-06-26 00:14:18',
+        'https://cdn.jsdelivr.net/gh/FzArnob/fzarnob.com@main/release_1.0623/view/static/svg/python.svg', 1, 'Basic', '2023-06-26 15:29:13', '2023-06-26 00:14:18',
         0, 'farhan');
 INSERT INTO achievement_items (name, description, certification_date, certification_url, certification_logo, duration,
                                level, created_date, updated_date, delete_flag, fk_profile_id)
 VALUES ('CSS',
         'CSS: It covers topics like exploring Cascading and Inheritance, exploring text styling fundamentals, understanding the use of layouts in CSS, understand the boxing of elements in CSS, among others.',
         '2021-07-28', 'https://www.hackerrank.com/certificates/62b3d263cda5',
-        'https://cdn.jsdelivr.net/gh/FzArnob/farhanzaman.dev@main/release_1.0623/view/static/svg/css.svg', 1, 'Intermediate', '2023-06-26 15:29:13',
+        'https://cdn.jsdelivr.net/gh/FzArnob/fzarnob.com@main/release_1.0623/view/static/svg/css.svg', 1, 'Intermediate', '2023-06-26 15:29:13',
         '2023-06-26 00:14:18', 0, 'farhan');
 INSERT INTO achievement_items (name, description, certification_date, certification_url, certification_logo, duration,
                                level, created_date, updated_date, delete_flag, fk_profile_id)
 VALUES ('JavaScript (Intermediate)',
         'JavaScript (Intermediate): It covers topics like Design Patterns, Memory management, concurrency model, and event loops, among others.',
         '2022-02-15', 'https://www.hackerrank.com/certificates/ed1793e0e97a',
-        'https://cdn.jsdelivr.net/gh/FzArnob/farhanzaman.dev@main/release_1.0623/view/static/svg/js.svg', 1, 'Intermediate', '2023-06-26 15:29:13',
+        'https://cdn.jsdelivr.net/gh/FzArnob/fzarnob.com@main/release_1.0623/view/static/svg/js.svg', 1, 'Intermediate', '2023-06-26 15:29:13',
         '2023-06-26 00:14:18', 0, 'farhan');
 INSERT INTO achievement_items (name, description, certification_date, certification_url, certification_logo, duration,
                                level, created_date, updated_date, delete_flag, fk_profile_id)
 VALUES ('Git', 'Efficiently manage Git projects, ensuring collaboration, version control, and seamless workflow for enhanced productivity.', '2022-02-21',
-        'https://github.com/FzArnob?tab=achievements', 'https://cdn.jsdelivr.net/gh/FzArnob/farhanzaman.dev@main/release_1.0623/view/static/svg/git.svg', 1,
+        'https://github.com/FzArnob?tab=achievements', 'https://cdn.jsdelivr.net/gh/FzArnob/fzarnob.com@main/release_1.0623/view/static/svg/git.svg', 1,
         'Intermediate', '2023-06-26 15:29:13', '2023-06-26 00:14:18', 0, 'farhan');
 
 INSERT INTO achievement_items (name, description, certification_date, certification_url, certification_logo, duration,
                                level, created_date, updated_date, delete_flag, fk_profile_id)
 VALUES ('Codeforces', 'Regularly participated in competitive problem solving contest.', '2023-11-20',
-        'https://codeforces.com/profile/farhanzamanarnob', 'https://cdn.jsdelivr.net/gh/FzArnob/farhanzaman.dev@main/release_1.0623/view/static/svg/codeforces.svg', 1,
+        'https://codeforces.com/profile/farhanzamanarnob', 'https://cdn.jsdelivr.net/gh/FzArnob/fzarnob.com@main/release_1.0623/view/static/svg/codeforces.svg', 1,
         'Intermediate', '2023-06-26 15:29:13', '2023-06-26 00:14:18', 0, 'farhan');
 
 INSERT INTO achievement_items (name, description, certification_date, certification_url, certification_logo, duration,
                                level, created_date, updated_date, delete_flag, fk_profile_id)
 VALUES ('SQL', 'It covers topics like query optimization, data modeling, Indexing, window functions, and pivots in SQL.', '2023-08-14',
-        'https://www.hackerrank.com/certificates/46b43016daff', 'https://cdn.jsdelivr.net/gh/FzArnob/farhanzaman.dev@main/release_1.0623/view/static/svg/sql.svg', 1,
+        'https://www.hackerrank.com/certificates/46b43016daff', 'https://cdn.jsdelivr.net/gh/FzArnob/fzarnob.com@main/release_1.0623/view/static/svg/sql.svg', 1,
         'Advanced', '2023-06-26 15:29:13', '2023-06-26 00:14:18', 0, 'farhan');
 INSERT INTO achievement_items (name, description, certification_date, certification_url, certification_logo, duration,
                                level, created_date, updated_date, delete_flag, fk_profile_id)
 VALUES ('LeetCode', 'It covers advanced algorithms and core data structures like Dynamic Programming, Arrays, and Hash Tables.', '2023-08-14',
-        'https://leetcode.com/u/farhanzamanarnob/', 'https://cdn.jsdelivr.net/gh/FzArnob/farhanzaman.dev@main/release_1.0623/view/static/svg/leetcode.svg', 1,
+        'https://leetcode.com/u/farhanzamanarnob/', 'https://cdn.jsdelivr.net/gh/FzArnob/fzarnob.com@main/release_1.0623/view/static/svg/leetcode.svg', 1,
         'Intermediate', '2023-06-26 15:29:13', '2023-06-26 00:14:18', 0, 'farhan');
 
 
@@ -327,7 +327,7 @@ VALUES ( 5, 'C Academy TMS',
         'Web', 
         'The Training Management System (TMS) project was an innovative initiative aimed at revolutionizing the training industry by streamlining daily operations and delivering efficient training. The system was designed for a hypothetical corporation, C Academy, and was built using a robust technology stack.</br>The <b>backend</b> of the TMS was developed using Spring Boot, with Spring Security and JWT Tokens ensuring secure user authentication. The system followed a REST architecture, with JPA and Lombok simplifying database operations. Hibernate ORM was used for object-relational mapping, and Multipart Rest enabled handling of multipart/form-data requests.</br>The <b>frontend</b> was built using React JS, with the Vanilla CSS Library providing styling. React Router, React Hooks, React Events, and React Functional Components were used to create a dynamic and interactive user interface. Cookies and Redux were used for state management, while Axios handled HTTP requests. Regex validation ensured data integrity.</br><b>Key Features:</b></br>The TMS boasts several key features aimed at optimizing training operations:</br>Trainee Selection (Application): I played a crucial role in simplifying the trainee application process, streamlining onboarding for efficient and quick integration into the training program.</br>User Management: The system centralizes user data, providing administrators with a comprehensive tool for seamless control and organization.</br>Profile Management: I contributed to the development of personalized profiles, enabling trainees to track and manage their individual progress and information.</br>Course Management: The system allows for easy administration of courses, ensuring a structured and organized training curriculum.</br>Batch Management: I streamlined the handling of training batches, optimizing scheduling and coordination for enhanced efficiency.</br>Assignment and Performance Evaluation: My contributions extend to the development of effective tracking and evaluation tools for assignments and trainee performance.</br>Training Data Management: The TMS offers comprehensive management of both previous and upcoming training data, providing valuable insights for informed decision-making.</br>Working on this project was a significant learning experience. It provided me with hands-on experience in developing a full-stack application, and allowed me to gain a deep understanding of both frontend and backend technologies. I learned how to effectively manage and organize user data, and how to create a dynamic and interactive user interface. I also gained valuable insights into the importance of secure user authentication and data integrity. This project was a testament to the power of modern technology in transforming industries and driving efficiency. It was a challenging yet rewarding experience that has significantly contributed to my growth as a developer.', 
         'Download Bundle', 
-        'https://farhanzaman.dev/tms/tms.zip', 
+        'https://fzarnob.com/tms/tms.zip', 
         'Developing a comprehensive platform to streamline training operations for C Academy through efficient user management, course administration, performance evaluation, and data organization.', 
         'https://github.com/FzArnob/Training-Management-System', 
         '2022-10-03', 
@@ -370,7 +370,7 @@ VALUES ( 6, 'Examiner',
         'Web', 
         'Examiner is a real-time, virtual platform tailored for Multiple-Choice Question (MCQ) based exams, I assumed a pivotal role as the primary developer. This dynamic solution caters specifically to the needs of educational institutions, furnishing students with a secure and streamlined environment for exam participation. Simultaneously, it equips administrators with robust tools for efficient exam management.</br>Contributions to the Project:</br>In this project, I utilized a combination of PHP, CSS, HTML, and JavaScript/jQuery to create a robust and user-friendly platform. The key features I worked on include:</br>User Account Creation and Exam Participation: I implemented a user account system, allowing students to create accounts for exam participation. This feature ensures a personalized experience, with exam scores recorded for future reference and analysis.</br>Anti-Cheating Measures: To maintain the integrity of exams, I developed a system to allow students to submit their answers only once, preventing any attempts to cheat. This ensures a fair and secure examination process.</br>Automatic Submission on Time Expiry: I implemented a time-bound automatic submission feature, ensuring that once the allocated time slot for an exam concludes, submissions are completed automatically. This not only streamlines the process but also prevents any discrepancies due to delayed submissions.</br>Live Score Assessment: The platform provides real-time score assessment, allowing students to track their performance instantly. This feature enhances the exam experience, providing immediate feedback to participants.</br>Question Attempts Recording: I integrated a system to record and track students attempts at each question. This feature serves as a valuable resource for both students and educators, offering insights into areas that may require further attention.</br>Admin Access for Exam Management: A special admin access system was developed to facilitate the scheduling and management of exams. Admins have the capability to oversee the entire exam process, ensuring smooth execution.</br>Score Viewing for Admins: Admins are equipped with a comprehensive feature that enables them to view scores for each student. This functionality streamlines the evaluation process and allows for efficient score monitoring.</br>Teacher-Uploaded Questions: Teachers can effortlessly upload questions by simply providing a photo. This feature simplifies the question-setting process, making it accessible and efficient for educators.</br>MCQ Standard Question Pattern: The question pattern follows the Multiple-Choice Question standard, ensuring familiarity for both students and educators. This standardization contributes to a streamlined and effective exam experience.</br>Responsive User-Friendly Design: I focused on creating a responsive and user-friendly design to ensure accessibility across various devices. This approach enhances the user experience, making the platform accessible to a broader audience.</br>Learnings:</br>Working on this project has significantly enhanced my proficiency in web development technologies, particularly PHP, HTML, CSS, and JavaScript/jQuery. Designing and implementing anti-cheating measures deepened my understanding of security considerations in virtual examination systems. The real-time aspects of the platform and features like automatic submission and live score assessment enriched my knowledge of creating dynamic and responsive web applications. Developing admin access functionalities enhanced my skills in building comprehensive systems for efficient exam management. Overall, this project not only contributed to my technical skill set but also provided valuable insights into the practical considerations of creating secure and user-friendly virtual exam platforms.', 
         'Goto App', 
-        'https://farhanzaman.dev/examiner', 
+        'https://fzarnob.com/examiner', 
         'Creating a real-time, virtual platform tailored for MCQ-based exams, encompassing user account management, anti-cheating measures, automatic submission, live score assessment, admin functionalities, and a responsive design for educational institutions.', 
         'https://github.com/FzArnob/Examiner', 
         '2022-10-03', 
@@ -399,7 +399,7 @@ VALUES ( 7, 'Space Ninja',
         'Web', 
         'Space Ninja is an engaging 2D arcade game that brings the charm of classic arcade gaming to the modern era. Designed to be accessible and enjoyable for both children and adults, the game is built using HTML, CSS, JavaScript, and 2D SVG images. The development of Space Ninja is a testament to the timeless appeal of simple 2D arcade games, and its alignment with modern online multiplayer games showcases the evolution of the gaming industry.<br/>The design of the game is simple yet captivating, with the use of 2D SVG images adding a unique visual appeal. The gameplay mechanics are straightforward, making it easy for players of all ages to pick up and play. Despite its simplicity, the game offers a fun and challenging experience that keeps players engaged and entertained.<br/>One of the key features of Space Ninja is its planned multiplayer mode. This feature, which is currently under development, aims to bring the excitement and competitiveness of online multiplayer games to the simple 2D arcade format. This will not only enhance the gameplay experience but also broaden the games appeal to a wider audience.<br/>Working on Space Ninja has been a rewarding experience. It has provided me with valuable insights into game development and the use of web technologies in creating interactive experiences. I have gained hands-on experience in using HTML, CSS, and JavaScript in a practical project, and have learned how to create engaging visuals using 2D SVG images.<br/>Moreover, the development process has taught me the importance of planning and foresight in game design, particularly with regard to the implementation of the multiplayer mode. It has also highlighted the importance of aligning a game with current trends in the gaming industry to ensure its relevance and appeal.<br/>Overall, Space Ninja has been a significant project in my development journey, providing me with practical skills and knowledge that I will carry forward into future projects. It has been a testament to the power of simplicity in game design, and the potential of web technologies in creating engaging and enjoyable gaming experiences.', 
         'Launch Game', 
-        'https://farhanzaman.dev/spaceninja', 
+        'https://fzarnob.com/spaceninja', 
         'Designing and developing an accessible and engaging 2D arcade game using HTML, CSS, JavaScript, and 2D SVG images, with a planned multiplayer mode aimed at broadening its appeal and aligning with modern online gaming trends.', 
         'https://github.com/FzArnob/SpaceNinja', 
         '2022-03-01', 

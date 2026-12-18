@@ -4,7 +4,7 @@ $requestUri = $_SERVER['REQUEST_URI'];
 // Remove leading and trailing slashes and any potential query strings
 $path = trim(parse_url($requestUri, PHP_URL_PATH), '/');
 
-$basePath = 'farhanzaman.dev/version_1.06';
+$basePath = 'fzarnob.com/version_1.06';
 if (strpos($path, $basePath) === 0) {
     $path = substr($path, strlen($basePath));
     $path = ltrim($path, '/');
@@ -23,16 +23,16 @@ if (strpos($route, '?') !== false) {
 
 // Define the valid routes and their corresponding HTML files from GitHub
 $routes = array(
-    ''         => 'https://raw.githubusercontent.com/FzArnob/farhanzaman.dev/refs/heads/main/release_1.0623/home.html',    // Home page
-    'about'    => 'https://raw.githubusercontent.com/FzArnob/farhanzaman.dev/refs/heads/main/release_1.0623/about.html',
-    'works'    => 'https://raw.githubusercontent.com/FzArnob/farhanzaman.dev/refs/heads/main/release_1.0623/works.html',
-    'work'     => 'https://raw.githubusercontent.com/FzArnob/farhanzaman.dev/refs/heads/main/release_1.0623/work.html',
-    'gaming'   => 'https://raw.githubusercontent.com/FzArnob/farhanzaman.dev/refs/heads/main/release_1.0623/gaming.html',
-    'hobbies'  => 'https://raw.githubusercontent.com/FzArnob/farhanzaman.dev/refs/heads/main/release_1.0623/hobbies.html',
-    'expertise' => 'https://raw.githubusercontent.com/FzArnob/farhanzaman.dev/refs/heads/main/release_1.0623/expertise.html',
-    '403'      => 'https://raw.githubusercontent.com/FzArnob/farhanzaman.dev/refs/heads/main/release_1.0623/403.html',
-    '404'      => 'https://raw.githubusercontent.com/FzArnob/farhanzaman.dev/refs/heads/main/release_1.0623/404.html',
-    '500'      => 'https://raw.githubusercontent.com/FzArnob/farhanzaman.dev/refs/heads/main/release_1.0623/500.html'
+    ''         => 'https://raw.githubusercontent.com/FzArnob/fzarnob.com/refs/heads/main/release_1.0623/home.html',    // Home page
+    'about'    => 'https://raw.githubusercontent.com/FzArnob/fzarnob.com/refs/heads/main/release_1.0623/about.html',
+    'works'    => 'https://raw.githubusercontent.com/FzArnob/fzarnob.com/refs/heads/main/release_1.0623/works.html',
+    'work'     => 'https://raw.githubusercontent.com/FzArnob/fzarnob.com/refs/heads/main/release_1.0623/work.html',
+    'gaming'   => 'https://raw.githubusercontent.com/FzArnob/fzarnob.com/refs/heads/main/release_1.0623/gaming.html',
+    'hobbies'  => 'https://raw.githubusercontent.com/FzArnob/fzarnob.com/refs/heads/main/release_1.0623/hobbies.html',
+    'expertise' => 'https://raw.githubusercontent.com/FzArnob/fzarnob.com/refs/heads/main/release_1.0623/expertise.html',
+    '403'      => 'https://raw.githubusercontent.com/FzArnob/fzarnob.com/refs/heads/main/release_1.0623/403.html',
+    '404'      => 'https://raw.githubusercontent.com/FzArnob/fzarnob.com/refs/heads/main/release_1.0623/404.html',
+    '500'      => 'https://raw.githubusercontent.com/FzArnob/fzarnob.com/refs/heads/main/release_1.0623/500.html'
 );
 
 // Check if the requested route exists in the defined routes

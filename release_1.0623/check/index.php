@@ -127,14 +127,14 @@ $result = parseUserAgent($userAgent);
 <html>
 
 <head>
-    <title>Check farhanzaman.dev</title>
-    <link href="https://cdn.jsdelivr.net/gh/FzArnob/farhanzaman.dev@main/release_1.0623/view/static/favicon.png" rel="icon" />
+    <title>Check fzarnob.com</title>
+    <link href="https://cdn.jsdelivr.net/gh/FzArnob/fzarnob.com@main/release_1.0623/view/static/favicon.png" rel="icon" />
 </head>
 
 <body style="padding: 0; margin: 0;">
     <div style="display: flex; justify-content: center; align-items: center; height: 100vh; text-align: center; color: white; background-color: #333; font-family: Arial, sans-serif;">
         <div style="padding: 40px; border-radius: 10px; background-color: #555;">
-            <h1>farhanzaman.dev - 185.27.134.60</h1>
+            <h1>fzarnob.com - 185.27.134.60</h1>
             <?php
             // Output the result
             echo implode(' ', array_map(function ($key, $value) {

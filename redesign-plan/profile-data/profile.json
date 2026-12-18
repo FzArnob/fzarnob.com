@@ -36,7 +36,7 @@
     "timezone": "Asia/Dhaka",
     "photo": "view/static/intro.png",
     "resume": "view/static/farhanzaman_resume.pdf",
-    "website": "https://www.farhanzaman.dev",
+    "website": "https://www.fzarnob.com",
     "links": {
       "github": "https://github.com/FzArnob",
       "linkedin": "https://www.linkedin.com/in/md-farhan-zaman/",
@@ -774,8 +774,8 @@
         }
       ],
       "links": {
-        "live": "https://www.farhanzaman.dev/syncbot",
-        "source": "https://github.com/FzArnob/farhanzaman.dev",
+        "live": "https://www.fzarnob.com/syncbot",
+        "source": "https://github.com/FzArnob/fzarnob.com",
         "download": null,
         "video": null
       },

@@ -8,7 +8,7 @@ I went through your whole LinkedIn profile and compared it with your portfolio. 
 3. **Job descriptions:** all three roles are empty. The IR meeting assistant, the 270k-line migration, the patent system and Pocketalk appear nowhere.
 4. **Skills:** 24 skills and none are AI. Your top skills are Team Management, GraphQL and Data Structures.
 5. **Featured:** empty. This is the biggest visual slot on the profile.
-6. **Website link:** both the Portfolio button and the About section point to farhanzaman.dev. Your site now lives at fzarnob.com.
+6. **Website link:** both the Portfolio button and the About section point to fzarnob.com. Your site now lives at fzarnob.com.
 
 **Then these:**
 
@@ -106,7 +106,7 @@ The portfolio is now the source of truth. Where LinkedIn was right, the portfoli
 
 | Item | LinkedIn | Portfolio | Action |
 |---|---|---|---|
-| Website | farhanzaman.dev | fzarnob.com (the live domain) | **Change on LinkedIn:** Portfolio button and About link to fzarnob.com |
+| Website | fzarnob.com | fzarnob.com (the live domain) | **Change on LinkedIn:** Portfolio button and About link to fzarnob.com |
 | Contact email | farhanzamanarnob@… | fz.arnob@gmail.com | **Change on LinkedIn:** Contact info email to fz.arnob@gmail.com |
 | MBA field | General management, Jun 2022 to Dec 2024 | Operations Management, 2022 to 2024 | **Change on LinkedIn:** field of study to Operations Management |
 | BSc club role | Marketing and IT Executive, BUCSC | Senior Executive, BUCSC | **Change on LinkedIn:** activities to Senior Executive, BRAC University Community Service Club |

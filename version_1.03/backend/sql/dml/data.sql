@@ -13,7 +13,7 @@ VALUES ('farhan', 'Farhan Zaman', 'A curious', 'S O U L', 'Farhan', 'Software En
                 PHP, JavaScript, Python, and other languages, I am well-versed in leveraging frameworks such as
                 SpringBoot, ReactJS, NodeJS, and more. With a self-motivated and organized approach, I consistently
                 demonstrate exceptional time management and the ability to excel in various projects.',
-        'https://farhanzaman.dev', 'farhanzaman.dev',
+        'https://fzarnob.com', 'fzarnob.com',
         'For any professional inquiries or opportunities, or if you simply want to get in touch, please feel free to contact me using the provided contact details. I am readily available to discuss potential alliance, projects, or career prospects. Your interest is greatly appreciated, and I look forward to the possibility of working together.',
         '35, LAKECIRCUS, KALABAGAN, Dhaka, Bangladesh -1205', '(+880) 1521581368', '9876543210', 'fz.arnob@gmail.com',
         'farhanzamanarnob@gmail.com', 'https://www.facebook.com/farhanzamanarnob/', 'https://github.com/FzArnob',

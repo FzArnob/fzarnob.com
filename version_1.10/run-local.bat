@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title farhanzaman.dev 1.10 - local
+title fzarnob.com 1.10 - local
 
 rem  Runs the whole site on this machine:
 rem    1. MySQL (the MySQL80 Windows service)        - visitor tracking, messages
@@ -13,8 +13,8 @@ rem  in its own minimised window until you close it.
 set "ROOT=%~dp0"
 set "XAMPP=C:\xampp"
 set "MYSQL_SERVICE=MySQL80"
-set "API=http://localhost/farhanzaman.dev/version_1.10/backend/api"
-set "ADMIN=http://localhost/farhanzaman.dev/version_1.10/admin/"
+set "API=http://localhost/fzarnob.com/version_1.10/backend/api"
+set "ADMIN=http://localhost/fzarnob.com/version_1.10/admin/"
 
 echo.
 echo [1/3] MySQL
@@ -35,7 +35,7 @@ echo [2/3] Apache - PHP backend and admin
 netstat -ano | find ":80 " | find "LISTENING" >nul
 if errorlevel 1 (
   echo       starting Apache ...
-  start "Apache - farhanzaman.dev" /min /d "%XAMPP%\apache" "%XAMPP%\apache\bin\httpd.exe"
+  start "Apache - fzarnob.com" /min /d "%XAMPP%\apache" "%XAMPP%\apache\bin\httpd.exe"
   timeout /t 3 /nobreak >nul
   netstat -ano | find ":80 " | find "LISTENING" >nul
   if errorlevel 1 (

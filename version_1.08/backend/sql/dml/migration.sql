@@ -43,7 +43,7 @@ SELECT
     'FULL_PAGE'                                       AS feature_tag,
     'PAGE_VIEW'                                       AS activity_tag,
     'VISIT'                                       AS action_tag,
-    'https://farhanzaman.dev/?i=1'                                       AS referrer_url,
+    'https://fzarnob.com/?i=1'                                       AS referrer_url,
     fk_profile_id                AS fk_profile_id
 FROM (
     SELECT *, MD5(TRIM(LOWER(COALESCE(visitor_ip, '0.0.0.0')))) AS md5hash

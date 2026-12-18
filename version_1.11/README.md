@@ -1,4 +1,4 @@
-# farhanzaman.dev — version 1.11
+# fzarnob.com — version 1.11
 
 The 1.10 site, moved off the old host to the host. the old host's bot check
 put a JavaScript challenge (and a `?i=1` address) in front of every page and

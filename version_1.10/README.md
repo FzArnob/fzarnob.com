@@ -1,4 +1,4 @@
-# farhanzaman.dev — version 1.10
+# fzarnob.com — version 1.10
 
 A new site on the same foundations as 1.07: one particle field behind every
 page that builds the FZ mark and then flies into a new shape for each part of
