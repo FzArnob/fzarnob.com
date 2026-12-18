@@ -1,23 +1,13 @@
 {
-  "name": "service",
+  "name": "fzarnob-service",
   "private": true,
   "version": "1.11.0",
   "type": "module",
   "scripts": {
-    "dev": "deploy-cli dev --port 8787",
-    "deploy": "deploy-cli deploy",
     "typecheck": "tsc --noEmit",
-    "tail": "deploy-cli tail",
-    "db:local": "deploy-cli d1 migrations apply fzarnob-main --local && deploy-cli d1 migrations apply fzarnob-raw --local && deploy-cli d1 migrations apply fzarnob-archive-2 --local && deploy-cli d1 migrations apply fzarnob-archive-3 --local && deploy-cli d1 migrations apply fzarnob-archive-4 --local && deploy-cli d1 migrations apply fzarnob-archive-5 --local && deploy-cli d1 migrations apply fzarnob-archive-6 --local && deploy-cli d1 migrations apply fzarnob-archive-7 --local && deploy-cli d1 migrations apply fzarnob-archive-8 --local && deploy-cli d1 migrations apply fzarnob-archive-9 --local",
-    "db:remote": "deploy-cli d1 migrations apply fzarnob-main --remote && deploy-cli d1 migrations apply fzarnob-raw --remote && deploy-cli d1 migrations apply fzarnob-archive-2 --remote && deploy-cli d1 migrations apply fzarnob-archive-3 --remote && deploy-cli d1 migrations apply fzarnob-archive-4 --remote && deploy-cli d1 migrations apply fzarnob-archive-5 --remote && deploy-cli d1 migrations apply fzarnob-archive-6 --remote && deploy-cli d1 migrations apply fzarnob-archive-7 --remote && deploy-cli d1 migrations apply fzarnob-archive-8 --remote && deploy-cli d1 migrations apply fzarnob-archive-9 --remote",
-    "migrate:mysql": "node scripts/migrate-mysql.mjs",
-    "pull-content": "node scripts/pull-content.mjs",
-    "backup": "node scripts/backup.mjs"
+    "pull-content": "node scripts/pull-content.mjs"
   },
   "devDependencies": {
-    "@types/worker-runtime": "^5.20261201.1",
-    "mysql2": "^3.11.0",
-    "typescript": "^7.0.2",
-    "deploy-cli": "^4.170.0"
+    "typescript": "^7.0.2"
   }
 }

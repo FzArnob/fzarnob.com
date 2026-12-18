@@ -3,7 +3,7 @@
  * allowances, with live web search.
  *
  * Every /chat request must carry a visitor pass (session.ts): a signed token
- * the page gets from /session after a the host human check, naming its
+ * the page gets from /session after a a human check check, naming its
  * device, machine and network. Then one question goes through:
  *
  *   1. fastAnswer   contact card, experience totals, "who are you": looked up,

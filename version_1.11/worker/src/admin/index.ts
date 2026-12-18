@@ -209,7 +209,7 @@ async function get(request: Request, env: Env, ctx: ExecutionContext, session: a
   return html(layout(page, content));
 }
 
-/** The admin's own cache (the Cache API: none on example.com or locally, which is fine). */
+/** The admin's own cache (the Cache API: none locally, which is fine). */
 async function adminCache(): Promise<Cache | null> {
   try {
     return await caches.open('admin');
@@ -300,13 +300,13 @@ async function post(request: Request, env: Env, ctx: ExecutionContext, session: 
     return say({ type: result.ok ? 'success' : 'error', message: 'Discord: ' + result.detail }, SELF + '?view=messages');
   }
   if (action === 'sync_live') {
-    // The saved content becomes the site's static file: a commit; the host builds and deploys it.
+    // The saved content becomes the site's static file: a commit, which the build publishes.
     const text = await loadContent(env, 'portfolio');
     const published = await publishContent(env, text, 'Content updated in the admin');
     await jobDone(env, 'publish', Date.now(), (published.ok ? 'ok: ' : 'failed: ') + published.detail + (published.url ? ' ' + published.url : ''));
     if (published.ok) {
       await markPublished(env, published.detail);
-      return say({ type: 'success', message: `Syncing live (${published.detail}): the site and SyncBot show the new content in about 3 minutes, once the host has built it.` });
+      return say({ type: 'success', message: `Syncing live (${published.detail}): the site and SyncBot show the new content in about 3 minutes, once the build has published it.` });
     }
     return say({ type: 'error', message: 'Not synced: ' + published.detail + '. Nothing changed on the site; try again.' });
   }
@@ -359,7 +359,7 @@ async function post(request: Request, env: Env, ctx: ExecutionContext, session: 
 }
 
 async function login(request: Request, env: Env, form: FormData, token: string): Promise<Response> {
-  const ip = clientIp(request);
+  const ip = clientIp(request, env);
   const now = Date.now();
   const fail = async (message: string) => {
     const { token: fresh, setCookie } = await auth.loginToken(request, env);

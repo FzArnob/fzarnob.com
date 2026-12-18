@@ -45,7 +45,7 @@ const LEASE_MS = 25_000;
 const MAX_REFS = 200;
 /** A month goes on in a new part only once writes to the old one have surely stopped. */
 const SWITCH_MS = 120_000;
-/** Bytes of JSON per bound parameter (SQLite caps a statement's size). */
+/** Bytes of JSON per bound parameter (the database caps a statement's size). */
 const PARAM_BYTES = 90_000;
 /** Step sums one fold reads at most (bytes of JSON): keeps a fold's CPU small. */
 const FOLD_BYTES = 250_000;
@@ -1023,7 +1023,7 @@ async function summariseBatches(env: Env, batches: { ref: string; b: StoredBatch
   };
   const sumParts = jsonChunks([...sums.s.map((r) => ['s', r]), ...sums.u.map((r) => ['u', r]), ...sums.d.map((r) => ['d', r])]);
   const visitorList = [...visitorRows.values()];
-  // Rows written, as SQLite counts them: each row, and each index entry it touches.
+  // Rows written, as the database counts them: each row, and each index entry it touches.
   const estimate = 1 + sumParts.length + visitorList.length + (records.length ? 2 : 0) + chatRows.length * 3;
   const statements: SqlStatement[] = [
     env.DB.prepare(

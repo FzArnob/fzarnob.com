@@ -103,7 +103,7 @@ export async function gzip(text: string): Promise<Uint8Array> {
 
 export async function gunzip(data: ArrayBuffer | Uint8Array | number[]): Promise<string> {
   const bytes = data instanceof Uint8Array ? data : Array.isArray(data) ? new Uint8Array(data) : new Uint8Array(data);
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const stream = new Blob([bytes as Uint8Array<ArrayBuffer>]).stream().pipeThrough(new DecompressionStream('gzip'));
   return new Response(stream).text();
 }
 

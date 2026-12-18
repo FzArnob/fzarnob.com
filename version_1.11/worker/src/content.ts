@@ -1,14 +1,10 @@
 /**
  * The site's content: data/portfolio.json and data/gaming_videos.json.
  *
- * The admin saves them to the archive's A1 (table content); the site reads them at the same
- * paths as before. Until something has been saved, the copies built into the
- * site (frontend/dist/data) are served, so a fresh deploy needs no seeding.
- *
- * A read costs one Worker request. The answer is kept in the host's cache
- * for five minutes (no SQLite read), and the browser keeps it as long, so a visit
- * asks once. A save clears this location's cache at once; others follow
- * within five minutes.
+ * The admin keeps its saves in the archive's A1 (table content), with earlier
+ * versions; the site reads the published static files (src/publish.ts). The
+ * same paths can still be answered from here, from the saved copy or the one
+ * built into the site, kept five minutes in the cache.
  */
 
 import type { Env } from './env';
@@ -98,7 +94,7 @@ async function purge(base: string, key: ContentKey): Promise<void> {
   try {
     await caches.default.delete(new Request(new URL(`/data/${key}.json`, base).toString()));
   } catch {
-    /* no cache here (example.com, local): nothing to clear */
+    /* no cache here (local development): nothing to clear */
   }
 }
 

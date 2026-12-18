@@ -1,9 +1,9 @@
 /**
  * Publishing a content save: the site and SyncBot read /data/portfolio.json as
- * a static file (never the Worker, never limited), so a save in the admin has
- * to become a new static file. The Worker commits the file to the site's GitHub
- * repository; the host's the build service sees the push, builds the site and
- * deploys it, with the new file, in about two to three minutes.
+ * a static file (no application code, never limited), so a save in the admin
+ * has to become a new static file. This service commits the file to the site's
+ * repository; the build that a push starts publishes the site with it, in
+ * about a minute.
  *
  * Needs the secret GITHUB_TOKEN: a fine-grained token for GITHUB_REPO only,
  * with Contents: read and write. Without it, saves are kept (A1) but not published.

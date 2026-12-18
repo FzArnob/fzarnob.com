@@ -44,7 +44,7 @@ export async function handleMessage(request: Request, env: Env, ctx: ExecutionCo
     return json({ success: true, message: 'Success: add', data: { id: 0, name, email, subject } });
   }
 
-  const ip = clientIp(request);
+  const ip = clientIp(request, env);
   const recent = await env.A1.prepare('SELECT COUNT(*) AS n FROM messages WHERE created >= ? AND ip = ?').bind(now - 3_600_000, ip).first<{ n: number }>();
   if ((recent?.n ?? 0) >= num(env.MESSAGES_PER_IP_HOUR, 5)) {
     return json({ success: false, message: 'Too many messages from your network in the last hour. Please try again later, or email directly.' }, 429);

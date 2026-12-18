@@ -70,7 +70,7 @@ export interface St {
   lang: string;
   net: string;
   scr: string;
-  /** Region, postal code, "lat,lon", time zone name, network number (from the host) */
+  /** Region, postal code, "lat,lon", time zone name, network number (from the request's location) */
   rg: string;
   po: string;
   ll: string;

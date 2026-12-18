@@ -1,9 +1,9 @@
 /**
- * SyncBot's cloud core: a serverless function in front of several free model
+ * SyncBot's cloud core: a small service in front of several free model
  * allowances, with live web search.
  *
  * Every /chat request must carry a visitor pass (session.ts): a signed token
- * the page gets from /session after a the host human check, naming its
+ * the page gets from /session after a human check, naming its
  * device, machine and network. Then one question goes through:
  *
  *   1. fastAnswer   contact card, experience totals, "who are you": looked up,
@@ -22,7 +22,7 @@
  *                   model the visitor picked goes first; the rest stay behind it.
  *
  * Allowances are metered in the provider's own unit: Groq tokens (per model),
- * edge AI neurons (one pool for the account), OpenRouter requests (one pool
+ * edge-model neurons (one pool for the deployment), OpenRouter requests (one pool
  * for its free models). The stream's final usage event is read on the way
  * through, so the ledger charges what each answer really cost.
  *
@@ -44,7 +44,7 @@ import { legacyProfile, portfolioDossier } from './portfolio';
 import { call, openRouterAllowance, type Attempt, type Candidate, type CallInput, type ProviderId } from './providers';
 import { classify, type Effort, type Intent } from './router';
 import { webSearch, type SearchProvider, type Source } from './search';
-import { identities, networkOf, parsePassRequest, PASS_TTL_MS, readPass, signPass, humancheckPassed, type Pass } from './session';
+import { identities, networkOf, parsePassRequest, PASS_TTL_MS, readPass, signPass, humanCheckPassed, type Pass } from './session';
 
 export { Ledger } from './ledger';
 
@@ -160,7 +160,7 @@ const PROVIDER_NAME: Record<ProviderId, string> = {
   gemini: 'Google',
   groq: 'Groq',
   openrouter: 'OpenRouter',
-  'edge': 'the host',
+  'edge': 'Edge',
 };
 
 const SEARCH_PERIOD: Record<SearchProvider | 'google', Period> = {
@@ -177,7 +177,7 @@ function hasKey(env: Env, provider: ProviderId): boolean {
   return true;
 }
 
-/** Groq meters each model on its own; edge AI and OpenRouter share one allowance each. */
+/** Groq meters each model on its own; the edge models and OpenRouter share one allowance each. */
 function poolOf(provider: ProviderId, model: string): string {
   return provider === 'groq' || provider === 'gemini' ? `${provider}:${model}` : provider;
 }
@@ -262,7 +262,7 @@ function poolState(env: Env, snapshot: Snapshot, pool: string): PoolState | null
     answersLeft = Math.min(answersLeft, Math.max(budget.requests - entry.used, 0));
   }
 
-  // Groq counts tokens itself. edge AI counts neurons: the allowance is shown
+  // Groq counts tokens itself. The edge models count neurons: the allowance is shown
   // as the tokens it buys at today's measured neurons-per-token rate.
   if (budget.unit === 'tokens') {
     return { unit: budget.unit, answersDaily, answersLeft, live: false, tokensUsed: Math.round(entry.spent), tokensLimit: budget.daily };
@@ -452,7 +452,7 @@ function refreshLive(env: Env, snapshot: Snapshot, ctx: ExecutionContext) {
 
 /** The pass this request carries, checked against the ledger's signing key. */
 async function passOf(request: Request, env: Env): Promise<Pass | null> {
-  return readPass(await ledger(env).sessionKey(), request);
+  return readPass(await ledger(env).sessionKey(), request, env);
 }
 
 /**
@@ -462,7 +462,7 @@ async function passOf(request: Request, env: Env): Promise<Pass | null> {
  */
 async function session(request: Request, env: Env, cors: Record<string, string>): Promise<Response> {
   if (!allowedOrigin(request.headers.get('Origin') ?? '', env)) return json({ error: 'forbidden' }, 403, cors);
-  const network = networkOf(request);
+  const network = networkOf(request, env);
   if (env.RATE) {
     const { success } = await env.RATE.limit({ key: `session:${network}` });
     if (!success) return json({ error: 'rate' }, 429, cors);
@@ -474,7 +474,7 @@ async function session(request: Request, env: Env, cors: Record<string, string>)
     body = null;
   }
   if (!body) return json({ error: 'bad_request' }, 400, cors);
-  if (!(await humancheckPassed(env, body.humancheck, request))) return json({ error: 'challenge' }, 403, cors);
+  if (!(await humanCheckPassed(env, body.check, request))) return json({ error: 'challenge' }, 403, cors);
 
   const expires = Date.now() + PASS_TTL_MS;
   const token = await signPass(await ledger(env).sessionKey(), {
@@ -704,7 +704,7 @@ async function chat(
     dossier: knowledgeBase,
     question: body.question,
     history: body.history,
-    modelLabel: 'free open models (GPT-OSS and Qwen on Groq, GLM and Gemma on the host, more on OpenRouter), picked per question',
+    modelLabel: 'free open models (GPT-OSS and Qwen on Groq, GLM and Gemma on the edge, more on OpenRouter), picked per question',
     where: 'cloud',
   });
   if (looked) return json({ answer: looked, route: 'instant' }, 200, cors);
@@ -877,7 +877,7 @@ async function status(request: Request, env: Env, ctx: ExecutionContext): Promis
   const person = pass ? identities(pass).person : [];
   const { you, snapshot } = await ledger(env).peek(
     person,
-    `net:${networkOf(request)}`,
+    `net:${networkOf(request, env)}`,
     int(env.VISITOR_DAILY_LIMIT, 20),
     int(env.NETWORK_DAILY_LIMIT, 60),
     int(env.VISITOR_WEB_LIMIT, 5)
@@ -907,7 +907,7 @@ export default {
           // Where SyncBot's profile came from: the site's live file or the deploy-time copy.
           profile: { source: known.source, built: new Date(known.builtAt).toISOString(), checked: new Date(known.checkedAt).toISOString() },
           // Whether visitor passes need a solved human check (HUMAN_CHECK_SECRET set).
-          humancheck: !!env.HUMAN_CHECK_SECRET,
+          check: !!env.HUMAN_CHECK_SECRET,
           limits,
         },
         200,

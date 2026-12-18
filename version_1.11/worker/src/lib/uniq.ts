@@ -110,7 +110,7 @@ export function visitorHash(vkey: number): number {
   return (vkey % 4294967296) >>> 0;
 }
 
-/** As stored (TEXT, base64): SQLite takes it inside a JSON parameter as it is. */
+/** As stored (TEXT, base64): the database takes it inside a JSON parameter as it is. */
 export function toText(sk: Sk): string {
   const bytes = write(sk);
   let s = '';

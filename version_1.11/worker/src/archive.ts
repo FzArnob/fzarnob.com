@@ -150,7 +150,7 @@ async function insertRow(env: Env, kind: Kind, month: string, sql: (table: strin
   const table = tableOf(kind, month);
   for (let attempt = 0; attempt < 4; attempt++) {
     const db = archive(env, part.db);
-    if (!db) throw new Error(`Archive A${part.db} is not bound: add it to deploy.jsonc.`);
+    if (!db) throw new Error(`Archive A${part.db} is not bound: add it to the deploy config.`);
     try {
       const result = await db.prepare(sql(table)).bind(...values).run();
       return { ...part, id: Number(result.meta.last_row_id) };
@@ -248,7 +248,7 @@ export async function visitTables(env: Env, months: string[]): Promise<{ month: 
 
 /* ---------------------------------------------------------------- upkeep */
 
-/** A database's size as SQLite reports it with every result (null where it does not, as in local development). */
+/** A database's size as the database reports it with every result (null where it does not, as in local development). */
 export async function dbSize(db: SqlDatabase): Promise<number | null> {
   try {
     const meta = (await db.prepare('SELECT 1').run()).meta as { size_after?: number };

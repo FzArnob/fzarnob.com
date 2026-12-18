@@ -1,7 +1,7 @@
 /**
- * The site's API lives on the site's own origin (the 1.11 Worker): /api/collect
+ * The site's API lives on the site's own origin: /api/collect
  * for tracking and /api/message for the contact form. Same origin, so no CORS
- * and no preflight. In development Vite forwards /api to `deploy-cli dev`
+ * and no preflight. In development Vite forwards /api to the local service
  * (vite.config.ts), so the same paths work there.
  *
  * VITE_API_HOST (development only) still overrides it, to point at another backend.

@@ -385,7 +385,7 @@ function factsOf(b: StoredBatch): Record<string, string> {
   if (typeof geo.la === 'number' && typeof geo.lo === 'number') out.Coordinates = `${geo.la.toFixed(4)}, ${geo.lo.toFixed(4)}`;
   if (geo.cn) out.Continent = String(geo.cn) + (geo.eu ? ' · in the EU' : '');
   if (geo.org) out.Network = geo.org + (geo.asn ? ' (AS' + geo.asn + ')' : '');
-  if (geo.colo) out['Served from'] = 'the host ' + geo.colo;
+  if (geo.colo) out['Served from'] = 'Edge location ' + geo.colo;
   if (b.ip) out.IP = b.ip;
   if (geo.tz || ctx.tz) out['Time zone'] = String(ctx.tz || geo.tz) + (geo.tz && ctx.tz && geo.tz !== ctx.tz ? ' (network says ' + geo.tz + ')' : '');
   out.Browser = [agent.browser, agent.version !== 'N/A' ? agent.version : ''].filter(Boolean).join(' ');

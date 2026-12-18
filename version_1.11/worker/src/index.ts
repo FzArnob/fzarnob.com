@@ -1,14 +1,11 @@
 /**
- * fzarnob.com 1.11: the site, its API and its admin in one Worker.
+ * fzarnob.com 1.11: the site's API and admin in one service.
  *
- * Static files (the React app, images, the resume) are served by the host
- * without running this code. Only the paths in deploy.jsonc's
- * "run_worker_first" reach it:
+ * Static files (the React app, the data files, images, the resume) are served
+ * as files, without running this code. Only these paths reach it:
  *
  *   POST /api/collect              tracking batches        (src/collect.ts)
  *   POST /api/message              the contact form        (src/message.ts)
- *   GET  /data/portfolio.json      content, as last saved  (src/content.ts)
- *   GET  /data/gaming_videos.json
  *   GET  /api/gaming/refresh?token=  the YouTube refresh, for an outside scheduler (UPDATE_TOKEN)
  *   /admin/                        the admin               (src/admin)
  *   /backend/api/*.php             1.10's addresses for the same endpoints

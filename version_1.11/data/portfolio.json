@@ -243,7 +243,7 @@
         "GitHub Actions",
         "Sigstore",
         "PyInstaller",
-        "serverless functions",
+        "Serverless / edge platforms",
         "GCP",
         "AWS",
         "Kubernetes"
@@ -782,7 +782,7 @@
         "end": null
       },
       "role": "Solo: design, build, deploy",
-      "summary": "SyncBot answers anything, and anything about me from this profile. A serverless function sends each question to the fastest free model that has quota left: Google, Groq, OpenRouter or the host's own. It searches the live web when a question needs fresh facts, and keeps a ledger of every limit so it always knows who can answer. If every cloud model is busy, a small model runs in the visitor's browser instead.",
+      "summary": "SyncBot answers anything, and anything about me from this profile. A serverless backend sends each question to the fastest free model that has quota left: Google, Groq, OpenRouter or an edge model. It searches the live web when a question needs fresh facts, and keeps a ledger of every limit so it always knows who can answer. If every cloud model is busy, a small model runs in the visitor's browser instead.",
       "story": {
         "problem": "Visitors have questions about me at any hour, and paid AI APIs cost more than a portfolio can justify.",
         "people": "Recruiters and clients who want quick, correct answers, and anyone with a general question.",
@@ -806,7 +806,7 @@
           "Gemini Flash",
           "Groq-hosted models",
           "OpenRouter free models",
-          "edge AI",
+          "Edge AI models",
           "WebLLM"
         ],
         "does": "Answers questions, searches the web and cites sources, and answers about me only from my profile."
@@ -814,11 +814,11 @@
       "architecture": [
         {
           "part": "Router",
-          "detail": "serverless function that picks the next model with quota left"
+          "detail": "Serverless function that picks the next model with quota left"
         },
         {
           "part": "Ledger",
-          "detail": "stateful object that counts every provider's limits"
+          "detail": "Stateful object that counts every provider's limits"
         },
         {
           "part": "Search",
@@ -835,15 +835,15 @@
       ],
       "stack": {
         "Edge": [
-          "serverless functions",
-          "stateful objects",
+          "Serverless functions",
+          "Stateful edge objects",
           "Rate Limiting"
         ],
         "AI": [
           "Gemini",
           "Groq",
           "OpenRouter",
-          "edge AI",
+          "Edge AI models",
           "WebLLM"
         ],
         "Search": [
@@ -876,7 +876,7 @@
         {
           "title": "Free tiers that run out",
           "problem": "Every free AI tier has its own daily and per-minute limits, and a refused request wastes the visitor's time.",
-          "fix": "A stateful object keeps a ledger of every provider's limits. The Worker sends each question to the fastest model that still has quota.",
+          "fix": "A stateful object keeps a ledger of every provider's limits. The backend sends each question to the fastest model that still has quota.",
           "result": "$0 a month to run; 1.4 s to the first words of an answer about me."
         },
         {
@@ -3673,7 +3673,7 @@
       ]
     },
     {
-      "name": "serverless functions",
+      "name": "Serverless / edge platforms",
       "group": "Cloud and data",
       "since": 2025,
       "used_in": [
@@ -3984,7 +3984,7 @@
       },
       {
         "label": "Cloud and data",
-        "items": "GCP (Cloud SQL, BigQuery, Firestore, Pub/Sub), AWS (Lambda, AppSync, DynamoDB, Cognito, S3, SES, SQS), serverless functions, Docker, Kubernetes, nginx, Oracle, PostgreSQL, MySQL, SQLite, Firebase"
+        "items": "GCP (Cloud SQL, BigQuery, Firestore, Pub/Sub), AWS (Lambda, AppSync, DynamoDB, Cognito, S3, SES, SQS), serverless / edge platforms, Docker, Kubernetes, nginx, Oracle, PostgreSQL, MySQL, SQLite, Firebase"
       },
       {
         "label": "Quality and delivery",
@@ -4050,7 +4050,7 @@
         "slug": "syncbot",
         "link": "live",
         "text": "Portfolio assistant that answers anything, and answers about me only from my profile. Tracks every provider's daily and per-minute limits, cites live web sources, and falls back to a model running in the visitor's browser.",
-        "tech": "serverless functions, stateful objects, Gemini, Groq, OpenRouter, WebLLM, React, TypeScript"
+        "tech": "Serverless functions, stateful edge objects, Gemini, Groq, OpenRouter, WebLLM, React, TypeScript"
       },
       {
         "slug": "cutetube",

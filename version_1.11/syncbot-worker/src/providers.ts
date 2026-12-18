@@ -2,7 +2,7 @@
  * The free model cores, and one way of calling each:
  *
  *   groq        OpenAI-compatible, very fast. 200K tokens a day per model.
- *   edge  the host's own allowance: 10,000 neurons a day for the account.
+ *   edge        the deployment's own models: 10,000 neurons a day.
  *   openrouter  OpenAI-compatible, ":free" models; one daily request count.
  *   gemini      Google AI Studio (off unless configured).
  *
@@ -17,11 +17,12 @@ import type { ChatTurn } from '../../frontend/src/lib/syncbot/prompt';
 import { nextReset, type Period } from './ledger';
 import type { Env } from './env';
 import type { Effort } from './router';
+import type { ModelName } from './runtime';
 
 export type ProviderId = 'gemini' | 'groq' | 'openrouter' | 'edge';
 
 export interface Candidate {
-  /** Ledger key, e.g. "groq:openai/gpt-oss-20b" or "edge:@cf/zai-org/glm-4.7-flash". */
+  /** Ledger key, e.g. "groq:openai/gpt-oss-20b" or "edge:vendor/glm-4.7-flash". */
   key: string;
   /** The daily allowance it draws on: "groq:<model>", "edge" or "openrouter". */
   pool: string;
@@ -285,7 +286,7 @@ export async function openRouterAllowance(env: Env): Promise<{ limit: number; re
   }
 }
 
-/* ------------------------------------------------------------- edge AI */
+/* ------------------------------------------------------------ edge models */
 
 /** Thinking off where the model allows it; gpt-oss cannot, so it thinks briefly. */
 function edgeExtras(model: string, effort: Effort): Record<string, unknown> {
@@ -296,7 +297,7 @@ function edgeExtras(model: string, effort: Effort): Record<string, unknown> {
 async function callEdge(env: Env, candidate: Candidate, input: CallInput): Promise<Attempt> {
   const messages = fitMessages(input, PROMPT_CHARS['edge']);
   const run = (extras: Record<string, unknown>) =>
-    env.AI.run(candidate.model as keyof AiModels, {
+    env.AI.run(candidate.model as ModelName, {
       messages,
       stream: true,
       stream_options: { include_usage: true },

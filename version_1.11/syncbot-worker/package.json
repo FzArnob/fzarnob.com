@@ -4,14 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "deploy-cli dev",
-    "deploy": "deploy-cli deploy",
-    "typecheck": "tsc --noEmit",
-    "tail": "deploy-cli tail"
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@types/worker-runtime": "^5.20261201.1",
-    "typescript": "^7.0.2",
-    "deploy-cli": "^4.170.0"
+    "typescript": "^7.0.2"
   }
 }

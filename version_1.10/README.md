@@ -85,7 +85,7 @@ without WebGL the site reads normally without it.
   by question difficulty.
 - Fair use (`deploy.jsonc`), reset at midnight UTC:
   - Every question needs a visitor pass (`src/session.ts`). The page gets one
-    from `/session` with a solved the host human check and two
+    from `/session` with a solved a human check check and two
     fingerprints of the device (`frontend/src/lib/syncbot/device.ts`); the pass
     is signed, lasts 6 hours and only works from the network it was issued to.
   - 20 answers a day per person: the highest count of their device, their

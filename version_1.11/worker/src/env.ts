@@ -1,4 +1,4 @@
-/** Bindings, settings (deploy.jsonc "vars") and secrets. */
+/** Bindings, settings (the deploy config's "vars") and secrets. */
 export interface Env {
   ASSETS: Fetcher;
   /** Summaries only: per-day counts, unique-visitor counters, the visitor list, the job's state. */
@@ -26,6 +26,8 @@ export interface Env {
   ROLLUP_DAILY_WRITES: string;
   VISIT_TIMEOUT_MINUTES: string;
   ARCHIVE_DB_MB: string;
+  /** The request header that carries the visitor's IP, when a proxy sets one. */
+  IP_HEADER?: string;
   NOTIFY_PER_HOUR: string;
   MESSAGES_PER_IP_HOUR: string;
   YOUTUBE_CHANNEL_HANDLE: string;

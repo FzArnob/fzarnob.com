@@ -123,7 +123,7 @@ export function loginPage(token: string, error: string, setup: boolean): string 
     <img class="login-logo" src="${SELF}assets/favicon.svg" alt="" />
     <h1>Admin</h1>
     <p class="muted">Insights, content and messages for the site.</p>
-    ${setup ? '<div class="banner warn">The admin is not set up yet: set the secrets ADMIN_PASSWORD and SESSION_SECRET (at least 16 characters) with <code>deploy-cli secret put</code>.</div>' : ''}
+    ${setup ? '<div class="banner warn">The admin is not set up yet: set the secrets ADMIN_PASSWORD and SESSION_SECRET (at least 16 characters) as secrets of the deployment.</div>' : ''}
     ${error ? `<div class="banner error">${e(error)}</div>` : ''}
     <form method="post" action="${SELF}" autocomplete="off">
       <input type="hidden" name="action" value="login" />

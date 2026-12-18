@@ -1,26 +1,27 @@
 /**
  * Bindings, secrets and settings. Every model list is a comma-separated var in
- * deploy.jsonc, so a model a provider retires is swapped by editing config,
+ * the deploy config, so a model a provider retires is swapped by editing config,
  * not code. An ID that stops working is skipped (it gets a cooldown in the
  * ledger) until someone notices.
  *
- * Secrets (`deploy-cli secret put NAME`; `.dev.vars` locally):
+ * Secrets (set on the deployment; a local settings file in development):
  *   GROQ_API_KEY        console.groq.com: three open models, very fast.
  *   OPENROUTER_API_KEY  openrouter.ai: ":free" models only.
  *   GEMINI_API_KEY      Google AI Studio (off unless GEMINI_MODELS is set).
  *   TAVILY_API_KEY      tavily.com: web search.
  *   BRAVE_API_KEY       api.search.brave.com: web search fallback.
- *   HUMAN_CHECK_SECRET    a human check secret key: every visitor pass
+ *   HUMAN_CHECK_SECRET  the human check's secret key: every visitor pass
  *                       needs a solved check. Without it the check is off.
- * edge AI needs no key: it is this account's own binding.
+ * The edge models need no key: they are the deployment's own binding.
  */
 
 import type { Ledger } from './ledger';
+import type { ModelBinding, ObjectNamespace, RateLimiter } from './runtime';
 
 /**
  * One daily allowance, in the unit the provider meters:
  *   tokens    Groq: 200K tokens a day per model (cached prompt tokens are free).
- *   neurons   edge AI: 10,000 a day, shared by every model on the account.
+ *   neurons   edge models: 10,000 a day, shared by every model of the deployment.
  *   requests  OpenRouter: one daily count shared by all ":free" models.
  */
 export interface Budget {
@@ -34,10 +35,10 @@ export interface Budget {
 }
 
 export interface Env {
-  AI: Ai;
-  LEDGER: StatefulObjectNamespace<Ledger>;
-  /** Per-device burst limit (rate limiting). Optional: absent in some local setups. */
-  RATE?: RateLimit;
+  AI: ModelBinding;
+  LEDGER: ObjectNamespace<Ledger>;
+  /** Per-device burst limit. Optional: absent in some local setups. */
+  RATE?: RateLimiter;
 
   GEMINI_API_KEY?: string;
   GROQ_API_KEY?: string;
@@ -45,6 +46,10 @@ export interface Env {
   TAVILY_API_KEY?: string;
   BRAVE_API_KEY?: string;
   HUMAN_CHECK_SECRET?: string;
+  /** Where the human check's tokens are verified. */
+  HUMAN_CHECK_VERIFY_URL?: string;
+  /** The request header that carries the visitor's IP, when a proxy sets one. */
+  IP_HEADER?: string;
 
   /** Gemini models for ordinary answers (empty: off). */
   GEMINI_MODELS: string;
@@ -52,7 +57,7 @@ export interface Env {
   GEMINI_SEARCH_MODELS: string;
   GROQ_MODELS: string;
   OPENROUTER_MODELS: string;
-  /** edge AI text models, all drawing on the account's one neuron allowance. */
+  /** Edge text models, all drawing on the deployment's one neuron allowance. */
   EDGE_MODELS: string;
 
   /**
@@ -61,7 +66,7 @@ export interface Env {
    * live from its key endpoint, and the tighter one wins.
    */
   BUDGETS: Record<string, Budget>;
-  /** edge AI prices: neurons per million [input, output] tokens. */
+  /** Edge model prices: neurons per million [input, output] tokens. */
   NEURON_PRICES: Record<string, [number, number]>;
   /** Monthly search allowances: "search:tavily", "search:brave". */
   LIMITS?: Record<string, number>;
@@ -102,7 +107,7 @@ export function int(value: string | undefined, fallback: number): number {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
 }
 
-/** "openai/gpt-oss-120b:free" → "GPT OSS 120B"; "@cf/zai-org/glm-4.7-flash" → "GLM 4.7 Flash". */
+/** "openai/gpt-oss-120b:free" → "GPT OSS 120B"; "vendor/glm-4.7-flash" → "GLM 4.7 Flash". */
 export function prettyModel(id: string): string {
   const base = id.split('/').pop()!.replace(/:free$/, '').replace(/-it$/, '').replace(/-a\d+b$/i, '');
   return base

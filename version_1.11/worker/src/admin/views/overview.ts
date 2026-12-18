@@ -170,7 +170,7 @@ export function overviewView(o: Overview | null, days: number, offset: number, e
   return out + '</section>';
 }
 
-/** Where visitors were, in detail: the host's place for each visitor's network address. */
+/** Where visitors were, in detail: the place for each visitor's network address. */
 function locationSection(l: Overview['location']): string {
   const table = (rows: [string, number][], head: string, empty: string, unit = 'Visits') => {
     if (!rows.length) return `<p class="bars-empty">${e(empty)}</p>`;
@@ -190,7 +190,7 @@ function locationSection(l: Overview['location']): string {
       })
       .join('')}</tbody></table></div>`;
   }
-  return `<section class="card wide"><div class="card-head"><h2>Where visitors were</h2><span class="sub">placed by the host from the visitor's network address · countries by unique visitors, the rest by visits · coordinates are the city's, not the visitor's</span></div>
+  return `<section class="card wide"><div class="card-head"><h2>Where visitors were</h2><span class="sub">placed from the visitor's network address · countries by unique visitors, the rest by visits · coordinates are the city's, not the visitor's</span></div>
   <div class="grid g3 flush"><div><h3>Countries</h3>${table(l.countries, 'Country', 'No visitors in this period.', 'Visitors')}</div>
   <div><h3>Regions</h3>${table(l.regions, 'Region', 'No regions in this period.')}</div>
   <div><h3>Cities</h3>${table(l.cities, 'City', 'No cities in this period.')}</div></div>

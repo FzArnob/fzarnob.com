@@ -1,4 +1,4 @@
-# Headers for the static files the host serves (static files).
+# Headers for the static files (served without the application).
 # The Worker's own paths (/api, /admin, /data/*.json) set their own.
 
 /*

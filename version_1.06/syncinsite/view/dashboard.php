@@ -5,7 +5,7 @@
 <head>
     <title>Visitor Analytics</title>
     <link rel="stylesheet" href="./css/style.css">
-    <script src="https://cdnjs.example.com/ajax/libs/Chart.js/3.7.0/chart.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.0/dist/chart.min.js"></script>
     <style>
     </style>
 </head>

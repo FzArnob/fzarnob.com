@@ -1,8 +1,8 @@
 /**
- * One stateful object that every isolate agrees with. It keeps, per day:
+ * One stateful object that every instance agrees with. It keeps, per day:
  *
  *  - pools: what each daily allowance has spent, in its own unit (Groq tokens,
- *    edge AI neurons, OpenRouter requests), and what one answer costs on
+ *    edge-model neurons, OpenRouter requests), and what one answer costs on
  *    average, so "answers left" is an honest estimate;
  *  - models: how many answers each model gave, and which ones are cooling down
  *    after a refusal, so no visitor waits on a request that is certain to fail;
@@ -16,11 +16,11 @@
  *    addresses cannot spend the whole day at once.
  *
  * Quotas reset on different clocks: Google at midnight Pacific, Groq,
- * OpenRouter and edge AI at midnight UTC, Tavily and Brave monthly. Each key
+ * OpenRouter and the edge models at midnight UTC, Tavily and Brave monthly. Each key
  * carries its own period, so a counter rolls over exactly when the provider's does.
  */
 
-import { StatefulObject } from './runtime';
+import { StatefulObject, type ObjectState } from './runtime';
 import type { Env } from './env';
 
 export type Period = 'pt-day' | 'utc-day' | 'utc-month';
@@ -189,7 +189,7 @@ export class Ledger extends StatefulObject<Env> {
   private visitorDay = '';
   private signingKey = '';
 
-  constructor(ctx: StatefulObjectState, env: Env) {
+  constructor(ctx: ObjectState, env: Env) {
     super(ctx, env);
     ctx.blockConcurrencyWhile(async () => {
       const saved = await ctx.storage.get<Partial<Stored>>('ledger');

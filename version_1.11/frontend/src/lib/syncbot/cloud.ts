@@ -2,21 +2,21 @@
  * Client for SyncBot's cloud core (syncbot-worker).
  *
  * The page sends the question, the recent conversation and the web toggle; the
- * Worker picks the route and the model and streams the answer back. The stream
+ * service picks the route and the model and streams the answer back. The stream
  * opens with one `event: syncbot` message (route, model, sources, live limits)
  * and then carries the provider's own server-sent events untouched, OpenAI-style
- * (Groq, OpenRouter, edge AI) or Gemini's, which are parsed here.
+ * (Groq, OpenRouter, edge models) or Gemini's, which are parsed here.
  *
- * Every request carries a visitor pass: a signed token from the Worker's
+ * Every request carries a visitor pass: a signed token from the service's
  * /session, given in exchange for a solved human check and this device's
- * fingerprints. The Worker counts the daily limit against what the pass names,
+ * fingerprints. The service counts the daily limit against what the pass names,
  * so nothing the page sends with a question can change whose count it is.
  */
 
 import { visitorId } from '../api';
 import { fingerprints } from './device';
 import type { ChatTurn } from './prompt';
-import { humancheckToken } from './humancheck';
+import { humanCheckToken } from './humancheck';
 
 const CLOUD_URL = ((import.meta.env.VITE_SYNCBOT_URL as string | undefined) ?? '').replace(/\/+$/, '');
 
@@ -217,9 +217,9 @@ export function visitorPass(renew = false): Promise<string> {
   }
   passing ??= (async () => {
     try {
-      const [prints, humancheck] = await Promise.all([
+      const [prints, check] = await Promise.all([
         fingerprints(),
-        humancheckToken().catch((error: unknown) => {
+        humanCheckToken().catch((error: unknown) => {
           throw new ChallengeError(error instanceof Error ? error.message : 'the browser check failed');
         }),
       ]);
@@ -228,7 +228,7 @@ export function visitorPass(renew = false): Promise<string> {
         response = await fetch(`${CLOUD_URL}/session`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ humancheck, ...prints, browser: visitorId() || undefined }),
+          body: JSON.stringify({ check, ...prints, browser: visitorId() || undefined }),
           signal: AbortSignal.timeout(15_000),
         });
       } catch {
@@ -339,7 +339,7 @@ interface GeminiEvent {
     };
   }[];
   error?: { message?: string };
-  // OpenAI-compatible (Groq, OpenRouter) and edge AI
+  // OpenAI-compatible (Groq, OpenRouter) and edge models
   choices?: { delta?: { content?: string | null }; text?: string }[];
   response?: string;
 }

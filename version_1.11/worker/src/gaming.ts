@@ -44,7 +44,7 @@ function kind(durationSeconds: number, title: string): Video['video_type'] {
 
 /**
  * The site reads /data/gaming_videos.json as a static file: a refresh publishes
- * it (a commit; the build service deploys it, src/publish.ts) when a video was added
+ * it (a commit, which the build publishes, src/publish.ts) when a video was added
  * or removed, when the last publish is a week old (view counts), or when $force
  * (the admin's button). Returns what happened, or null when nothing was due.
  */

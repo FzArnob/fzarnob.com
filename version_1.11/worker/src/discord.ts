@@ -114,7 +114,7 @@ export async function test(env: Env): Promise<{ ok: boolean; detail: string }> {
   if (!configured(env)) {
     return {
       ok: false,
-      detail: env.DISCORD_WEBHOOK_URL ? 'That webhook URL does not look like a Discord one (https://discord.com/api/webhooks/…).' : 'No webhook URL yet: set the secret DISCORD_WEBHOOK_URL (deploy-cli secret put DISCORD_WEBHOOK_URL).',
+      detail: env.DISCORD_WEBHOOK_URL ? 'That webhook URL does not look like a Discord one (https://discord.com/api/webhooks/…).' : 'No webhook URL yet: set the secret DISCORD_WEBHOOK_URL.',
     };
   }
   const r = await post(env, { content: '✅ Test from the portfolio admin: new contact messages will appear here.' });

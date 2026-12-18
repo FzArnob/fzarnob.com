@@ -7,7 +7,7 @@
 -- visitor-day, one per SyncBot chat. Nothing here is rebuilt by scanning raw
 -- events, so the cost of a visit is a few row writes however long the history.
 --
--- Write costs (SQLite counts every row and index entry written): the tables that
+-- Write costs (every row and index entry written counts): the tables that
 -- change often are WITHOUT ROWID with no or one secondary index.
 
 -- Where the summaries are up to, and how fast a step may go. One row.

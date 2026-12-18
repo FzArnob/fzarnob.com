@@ -27,9 +27,10 @@ export async function readText(request: Request, max: number): Promise<string | 
   return new TextDecoder().decode(buffer);
 }
 
-/** The visitor's IP, as the host saw it. */
-export function clientIp(request: Request): string {
-  return (request.headers.get('X-Real-IP') || request.headers.get('X-Forwarded-For')?.split(',')[0] || '0.0.0.0').trim().slice(0, 45);
+/** The visitor's IP: from IP_HEADER when the deployment sets one, else the usual proxy headers. */
+export function clientIp(request: Request, env?: Env): string {
+  const set = env?.IP_HEADER ? request.headers.get(env.IP_HEADER) : null;
+  return (set || request.headers.get('X-Real-IP') || request.headers.get('X-Forwarded-For')?.split(',')[0] || '0.0.0.0').trim().slice(0, 45);
 }
 
 /** Whether a request may come from this Origin: one of the site's pages, or none given. */
@@ -41,7 +42,7 @@ export function originAllowed(request: Request, env: Env): boolean {
   return env.SITE_ORIGINS.split(',').map((s) => s.trim()).includes(origin);
 }
 
-/** the host's facts about where a request came from. */
+/** What the edge in front of the service knows about where a request came from. */
 export interface Geo {
   co?: string; // country code
   ci?: string; // city
@@ -53,7 +54,7 @@ export interface Geo {
   cn?: string; // continent
   asn?: number;
   org?: string; // network (ISP)
-  colo?: string; // the host location
+  colo?: string; // the edge location that took the request
   eu?: boolean;
 }
 

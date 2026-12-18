@@ -46,7 +46,7 @@ export default defineConfig({
   server: {
     port: 3050,
     strictPort: true,
-    // The API and the admin come from `deploy-cli dev` (worker/, port 8787), so the
+    // The API and the admin come from the local service (worker/, port 8787), so the
     // same paths work here as on the live site. The admin's css and js are this
     // folder's public/admin/assets, served by Vite itself.
     proxy: {

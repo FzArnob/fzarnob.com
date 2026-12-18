@@ -1,13 +1,15 @@
 /**
- * a human check, loaded only when SyncBot needs a visitor pass. It runs
- * out of sight; a real person only sees it on the rare occasion the host
- * wants a click, and then it appears in a small card above the chat.
+ * The human check, loaded only when SyncBot needs a visitor pass. It runs out
+ * of sight; a real person only sees it on the rare occasion it wants a click,
+ * and then it appears in a small card above the chat.
  *
- * VITE_HUMAN_CHECK_SITEKEY is public. Without it no token is made, and the
- * Worker accepts that only while its own HUMAN_CHECK_SECRET is unset.
+ * Its site key, script and the name it registers on window are build settings
+ * (VITE_HUMAN_CHECK_SITEKEY, VITE_HUMAN_CHECK_SCRIPT, VITE_HUMAN_CHECK_GLOBAL).
+ * The site key is public. Without it no token is made, and SyncBot accepts that
+ * only while its own HUMAN_CHECK_SECRET is unset.
  */
 
-interface Human checkApi {
+interface CheckApi {
   render(
     element: HTMLElement,
     options: {
@@ -25,41 +27,44 @@ interface Human checkApi {
   remove(id: string): void;
 }
 
-declare global {
-  interface Window {
-    humancheck?: Human checkApi;
-  }
-}
+const env = (name: string) => ((import.meta.env[name] as string | undefined) ?? '').trim();
+const SITE_KEY = env('VITE_HUMAN_CHECK_SITEKEY');
+const SCRIPT = env('VITE_HUMAN_CHECK_SCRIPT');
+const GLOBAL = env('VITE_HUMAN_CHECK_GLOBAL');
 
-const SITE_KEY = ((import.meta.env.VITE_HUMAN_CHECK_SITEKEY as string | undefined) ?? '').trim();
-const SCRIPT = 'https://host.example.com/humancheck/v0/api.js?render=explicit';
+const api = (): CheckApi | undefined => (window as unknown as Record<string, CheckApi | undefined>)[GLOBAL];
 
-let loading: Promise<Human checkApi> | null = null;
+let loading: Promise<CheckApi> | null = null;
 
-function load(): Promise<Human checkApi> {
-  loading ??= new Promise<Human checkApi>((resolve, reject) => {
-    if (window.humancheck) return resolve(window.humancheck);
+function load(): Promise<CheckApi> {
+  loading ??= new Promise<CheckApi>((resolve, reject) => {
+    const ready = api();
+    if (ready) return resolve(ready);
     const script = document.createElement('script');
     script.src = SCRIPT;
     script.async = true;
-    script.onload = () => (window.humancheck ? resolve(window.humancheck) : reject(new Error('Human check did not start')));
+    script.onload = () => {
+      const started = api();
+      if (started) resolve(started);
+      else reject(new Error('the browser check did not start'));
+    };
     script.onerror = () => {
       loading = null;
-      reject(new Error('Human check could not load'));
+      reject(new Error('the browser check could not load'));
     };
     document.head.appendChild(script);
   });
   return loading;
 }
 
-export const humancheckConfigured = () => !!SITE_KEY;
+export const humanCheckConfigured = () => !!SITE_KEY && !!SCRIPT && !!GLOBAL;
 
-/** A fresh single-use Human check token, or '' when the site has no key. */
-export async function humancheckToken(timeoutMs = 60_000): Promise<string> {
-  if (!SITE_KEY) return '';
-  const api = await load();
+/** A fresh single-use check token, or '' when the site has no check set up. */
+export async function humanCheckToken(timeoutMs = 60_000): Promise<string> {
+  if (!humanCheckConfigured()) return '';
+  const check = await load();
   const host = document.createElement('div');
-  host.className = 'humancheck-host';
+  host.className = 'check-host';
   document.body.appendChild(host);
 
   return new Promise<string>((resolve, reject) => {
@@ -67,7 +72,7 @@ export async function humancheckToken(timeoutMs = 60_000): Promise<string> {
     const finish = (fn: () => void) => {
       window.clearTimeout(timer);
       try {
-        if (id) api.remove(id);
+        if (id) check.remove(id);
       } catch {
         /* already gone */
       }
@@ -75,7 +80,7 @@ export async function humancheckToken(timeoutMs = 60_000): Promise<string> {
       fn();
     };
     const timer = window.setTimeout(() => finish(() => reject(new Error('the browser check took too long'))), timeoutMs);
-    id = api.render(host, {
+    id = check.render(host, {
       sitekey: SITE_KEY,
       action: 'syncbot',
       appearance: 'interaction-only',

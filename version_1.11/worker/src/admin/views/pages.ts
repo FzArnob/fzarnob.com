@@ -193,7 +193,7 @@ export function contentView(
     <div class="editor-actions"><a class="button" href="/data/portfolio.json" target="_blank" rel="noopener">View the file ↗</a><a class="button" href="${SELF}?download=portfolio">Download</a></div></header>
   ${
     publish.on
-      ? `<div class="banner">The site and SyncBot read <code>/data/portfolio.json</code> as a static file. Saves are kept here; <b>Sync live</b> (in the side bar, while there are changes) publishes them: a commit to GitHub, which the host builds and deploys in about 3 minutes${
+      ? `<div class="banner">The site and SyncBot read <code>/data/portfolio.json</code> as a static file. Saves are kept here; <b>Sync live</b> (in the side bar, while there are changes) publishes them: a commit to GitHub, which the build publishes in about a minute${
           publish.last ? ` (last: ${e(fmt(publish.last.last_run, 'j M, H:i', offset))}, ${e(publish.last.detail.replace(/ https:\/\/\S+$/, ''))})` : ''
         }.</div>`
       : '<div class="banner warn">Saves are kept here; <b>Sync live</b> needs the secret GITHUB_TOKEN to publish them to the site (see the README).</div>'
@@ -238,7 +238,7 @@ export interface MessageRow {
 
 export interface Upkeep {
   gaming: { last: string; detail: string } | null;
-  /** Database sizes in bytes, as SQLite reports them (null where it does not) */
+  /** Database sizes in bytes, as the databases report them (null where they do not) */
   main: number | null;
   archives: { db: number; bytes: number | null; limit: number }[];
   months: { month: string; backedUp: boolean }[];
@@ -265,7 +265,7 @@ export function messagesView(messages: MessageRow[], discord: boolean, csrf: str
   <form method="post" action="${SELF}" class="notify-test"><input type="hidden" name="action" value="test_notification" /><input type="hidden" name="csrf" value="${e(csrf)}" />
   <span class="pill ${discord ? 'good' : 'warn'}">${discord ? 'Discord notifications on' : 'Discord notifications off'}</span><button type="submit" class="button">Send a test notification</button></form></header>`;
   if (!discord) {
-    out += '<div class="banner warn">New messages can notify you on Discord: create a webhook in a private channel (Channel settings › Integrations › Webhooks), then set it as the secret DISCORD_WEBHOOK_URL (<code>deploy-cli secret put DISCORD_WEBHOOK_URL</code>).</div>';
+    out += '<div class="banner warn">New messages can notify you on Discord: create a webhook in a private channel (Channel settings › Integrations › Webhooks), then set it as the secret DISCORD_WEBHOOK_URL.</div>';
   }
   if (!messages.length) out += '<div class="empty card">No messages yet. They appear here as soon as someone writes.</div>';
   else {

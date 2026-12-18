@@ -96,7 +96,7 @@ CREATE TABLE archive_tables (
   PRIMARY KEY (kind, month, part)
 ) WITHOUT ROWID;
 
--- How full each archive is, as SQLite last reported it.
+-- How full each archive is, as it last reported.
 CREATE TABLE archive_dbs (
   db INTEGER PRIMARY KEY,
   bytes INTEGER NOT NULL DEFAULT 0,

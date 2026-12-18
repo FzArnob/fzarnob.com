@@ -57,7 +57,7 @@ export interface Overview {
     languages: Record<string, number>;
     networks: Record<string, number>;
   };
-  /** Where visitors were, as the host places them */
+  /** Where visitors were, placed from their network address */
   location: {
     countries: [string, number][];
     regions: [string, number][];

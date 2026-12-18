@@ -3,7 +3,7 @@
  * the site's collector (frontend/src/lib/collect.ts).
  *
  * The batch is checked for its shape, given what only the server knows (when it
- * arrived, the IP, the user agent, the host's location and network for the
+ * arrived, the IP, the user agent, the location and network for the
  * IP, a few request headers), compressed and stored as one row in the
  * archive (src/archive.ts). That is the whole cost of a batch: one Worker
  * request, one row written. The summaries read it on their next run (src/rollup).
@@ -83,7 +83,7 @@ export async function handleCollect(request: Request, env: Env): Promise<Respons
     sent: typeof batch.sent === 'number' && Number.isFinite(batch.sent) ? batch.sent : null,
     p: typeof batch.p === 'string' && /^[A-Za-z0-9_-]{1,20}$/.test(batch.p) ? batch.p : env.PROFILE_ID,
     vid: typeof batch.vid === 'string' ? clip(batch.vid, 64) : '',
-    ip: clientIp(request),
+    ip: clientIp(request, env),
     ua: clip(h.get('User-Agent') ?? '', 512),
     geo: geoOf(request) as Record<string, unknown>,
     hd: headers,

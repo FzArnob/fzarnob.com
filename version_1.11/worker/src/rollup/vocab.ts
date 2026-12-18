@@ -27,7 +27,7 @@ export function vocabFrom(portfolio: unknown): Vocab {
   return { names, base: typeof p.site?.base_url === 'string' ? p.site.base_url : '' };
 }
 
-/** The vocabulary, kept for a minute in this isolate, stored small in SQLite (content "vocab"). */
+/** The vocabulary, kept for a minute in this isolate, stored small in the database (content "vocab"). */
 export async function getVocab(env: Env): Promise<Vocab> {
   if (cached && Date.now() - cached.at < 60_000) return cached.vocab;
   let vocab: Vocab | null = null;

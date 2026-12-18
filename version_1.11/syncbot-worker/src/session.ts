@@ -1,13 +1,13 @@
 /**
  * Visitor passes. Before SyncBot answers anyone, the page proves it is a real
- * browser (a human check) and says which device it is on. The Worker
+ * browser (a human check) and says which device it is on. The service
  * answers with a signed pass naming that device, its machine and its network;
  * every /chat request must carry a valid pass, and the daily limit is counted
  * against what the pass names, never against what a request body claims.
  *
  * So a script cannot invent a new visitor for each question: every new device
- * id costs a Human check solve, and a pass only works from the network it was
- * issued on. A Human check token is single-use (the host refuses a replay).
+ * id costs a human-check solve, and a pass only works from the network it was
+ * issued on. A check token is single-use (a replay is refused).
  *
  * Pass format: base64url(JSON payload) "." base64url(HMAC-SHA256(payload)).
  */
@@ -35,8 +35,14 @@ const BROWSER_ID = /^[A-Za-z0-9_-]{8,64}$/;
 const encoder = new TextEncoder();
 
 /** The network a request comes from: the IPv4 address, or the IPv6 /64 one household or phone gets whole. */
-export function networkOf(request: Request): string {
-  const ip = request.headers.get('X-Real-IP') ?? 'unknown';
+/** The visitor's IP: from IP_HEADER when the deployment sets one, else the usual proxy headers. */
+export function ipOf(request: Request, env: Env): string {
+  const set = env.IP_HEADER ? request.headers.get(env.IP_HEADER) : null;
+  return (set || request.headers.get('X-Real-IP') || request.headers.get('X-Forwarded-For')?.split(',')[0] || 'unknown').trim();
+}
+
+export function networkOf(request: Request, env: Env): string {
+  const ip = ipOf(request, env);
   if (!ip.includes(':')) return ip;
   const [head, tail = ''] = ip.split('::');
   const left = head ? head.split(':') : [];
@@ -74,7 +80,7 @@ export async function signPass(secret: string, pass: Pass): Promise<string> {
 }
 
 /** The pass a request carries, if its signature holds, it has not expired, and it is used from its own network. */
-export async function readPass(secret: string, request: Request): Promise<Pass | null> {
+export async function readPass(secret: string, request: Request, env: Env): Promise<Pass | null> {
   const header = request.headers.get('Authorization') ?? '';
   const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
   const [body, signature, extra] = token.split('.');
@@ -84,7 +90,7 @@ export async function readPass(secret: string, request: Request): Promise<Pass |
     if (!ok) return null;
     const pass = JSON.parse(new TextDecoder().decode(fromBase64url(body))) as Pass;
     if (typeof pass.e !== 'number' || pass.e < Date.now()) return null;
-    if (pass.n !== networkOf(request)) return null;
+    if (pass.n !== networkOf(request, env)) return null;
     return pass;
   } catch {
     return null;
@@ -100,7 +106,7 @@ export function identities(pass: Pass): { person: string[]; network: string } {
 }
 
 export interface PassRequest {
-  humancheck: string;
+  check: string;
   device: string;
   machine: string;
   browser?: string;
@@ -108,12 +114,12 @@ export interface PassRequest {
 
 export function parsePassRequest(raw: unknown): PassRequest | null {
   if (!raw || typeof raw !== 'object') return null;
-  const { humancheck, device, machine, browser } = raw as Record<string, unknown>;
-  if (typeof humancheck !== 'string' || humancheck.length > 4096) return null;
+  const { check, device, machine, browser } = raw as Record<string, unknown>;
+  if (typeof check !== 'string' || check.length > 4096) return null;
   if (typeof device !== 'string' || !FINGERPRINT.test(device)) return null;
   if (typeof machine !== 'string' || !FINGERPRINT.test(machine)) return null;
   return {
-    humancheck,
+    check,
     device,
     machine,
     browser: typeof browser === 'string' && BROWSER_ID.test(browser) ? browser : undefined,
@@ -121,19 +127,20 @@ export function parsePassRequest(raw: unknown): PassRequest | null {
 }
 
 /**
- * Asks the host whether the Human check token is genuine, unused, and was made
+ * Asks the human check whether its token is genuine, unused, and was made
  * on one of the site's own pages. Without HUMAN_CHECK_SECRET the check is off
  * (local development); /health reports that, so it is never off unnoticed.
  */
-export async function humancheckPassed(env: Env, token: string, request: Request): Promise<boolean> {
+export async function humanCheckPassed(env: Env, token: string, request: Request): Promise<boolean> {
   if (!env.HUMAN_CHECK_SECRET) return true;
   if (!token) return false;
   const form = new FormData();
   form.append('secret', env.HUMAN_CHECK_SECRET);
   form.append('response', token);
-  form.append('remoteip', request.headers.get('X-Real-IP') ?? '');
+  form.append('remoteip', ipOf(request, env));
   try {
-    const response = await fetch('https://host.example.com/humancheck/v0/siteverify', { method: 'POST', body: form });
+    if (!env.HUMAN_CHECK_VERIFY_URL) return false;
+    const response = await fetch(env.HUMAN_CHECK_VERIFY_URL, { method: 'POST', body: form });
     const result = (await response.json()) as {
       success?: boolean;
       hostname?: string;
@@ -141,7 +148,7 @@ export async function humancheckPassed(env: Env, token: string, request: Request
       metadata?: { result_with_testing_key?: boolean };
     };
     if (!result.success) return false;
-    // the host's test keys report a placeholder hostname and no action.
+    // The check's test keys report a placeholder hostname and no action.
     if (result.metadata?.result_with_testing_key) return true;
     const hosts = env.ALLOWED_ORIGINS.split(',').map((origin) => origin.trim().replace(/^https?:\/\//, '').replace(/:\d+$/, ''));
     return result.action === 'syncbot' && !!result.hostname && hosts.includes(result.hostname);

@@ -1466,12 +1466,12 @@ html[data-theme='retro'] {
 [data-theme='retro'] .agent-quota i::after {
   background: repeating-linear-gradient(90deg, var(--signal) 0 6px, transparent 6px 8px);
 }
-[data-theme='retro'] :is(.agent-spent, .humancheck-host.is-asking) {
+[data-theme='retro'] :is(.agent-spent, .check-host.is-asking) {
   border-radius: 0;
   border: 0;
   box-shadow: var(--px);
 }
-[data-theme='classic'] :is(.agent-spent, .humancheck-host.is-asking) {
+[data-theme='classic'] :is(.agent-spent, .check-host.is-asking) {
   border-radius: 0;
   border-color: var(--text);
 }

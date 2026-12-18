@@ -2604,10 +2604,10 @@
 }
 
 /*
- * the host's browser check. It runs out of sight; only when the host wants
- * a click does the card show, above the chat.
+ * The browser check. It runs out of sight; only when it wants a click does the
+ * card show, above the chat.
  */
-.humancheck-host {
+.check-host {
   position: fixed;
   right: 24px;
   bottom: 24px;
@@ -2615,7 +2615,7 @@
   pointer-events: none;
   opacity: 0;
 }
-.humancheck-host.is-asking {
+.check-host.is-asking {
   pointer-events: auto;
   opacity: 1;
   padding: 10px;
