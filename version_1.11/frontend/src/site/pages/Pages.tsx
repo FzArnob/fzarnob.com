@@ -10,6 +10,7 @@ import { track } from '../track';
 import { Icon } from '../ui/Icons';
 import { usePage } from '../ui/Layout';
 import { PhotoViewer } from '../ui/PhotoViewer';
+import { StageFrame } from '../ui/StageFrame';
 import { useResumeDownload } from '../resume/useResume';
 
 /* ------------------------------------------------------------- tool cloud */
@@ -194,7 +195,7 @@ function ToolCloud({ toolbox, projects }: { toolbox: Tool[]; projects: Portfolio
  * and still; the particles only draw it.
  */
 function portraitPose(intro: HTMLElement | null): Omit<Pose, 'shape'> {
-  const still = { spin: 0, scrollTurn: 0, dim: 1, flow: 'down', narrowScale: 0.85 } as const;
+  const still = { spin: 0, scrollTurn: 0, dim: 1, flow: 'down' } as const;
   if (!intro) return { ...still, x: 3.6, scale: 0.9 };
   const w = window.innerWidth;
   const h = window.innerHeight;
@@ -221,6 +222,9 @@ function portraitPose(intro: HTMLElement | null): Omit<Pose, 'shape'> {
  * on without jumping. The stairs are about 0.95 of the window height wide at
  * scale 1 and 0.7 tall.
  */
+/** The climb in a phone's frame: centred, the stairs low so the climber has headroom. */
+const CLIMB_FRAME = { shape: 'ascent', rotY: -0.08, spin: 0, flow: 'up', y: -0.45, scale: 0.86 } as const;
+
 function climbPose(page: HTMLElement | null, evolve: number, dim: number): Pose {
   const pose: Pose = { shape: 'ascent', rotY: -0.08, spin: 0, flow: 'up', dim, animate: { perScreen: 3, evolve } };
   if (!page) return { ...pose, x: 2.75, y: -0.05, scale: 0.92 };
@@ -283,6 +287,10 @@ export function AboutPage() {
           <p className="kicker" data-reveal>About</p>
           <h1 data-split="chars">Hi, I'm {person.first_name}.</h1>
           <p className="lede" data-reveal>{pos.intro}</p>
+          <StageFrame
+            show={{ picture: `/${person.photo}`, name: 'portrait', spin: 0, scrollTurn: 0.35, flow: 'down', scale: 1.05 }}
+            label={`${person.first_name}, in particles`}
+          />
         </header>
 
         <section className="wrap about-story" data-track="STORY">
@@ -298,6 +306,7 @@ export function AboutPage() {
 
       <section ref={principles} className="wrap principles" data-track="PRINCIPLES">
         <p className="kicker" data-reveal>How I work</p>
+        <StageFrame show={{ ...CLIMB_FRAME, animate: { perScreen: 3, evolve: 0.5 } }} label="One step at a time" />
         <ol>
           {pos.principles.map((item, index) => (
             <li key={item.title} data-reveal>
@@ -311,6 +320,7 @@ export function AboutPage() {
 
       <section ref={career} className="wrap about-career" data-track="CAREER">
         <p className="kicker" data-reveal>Career</p>
+        <StageFrame show={{ ...CLIMB_FRAME, animate: { perScreen: 3, evolve: 1 } }} label="Still climbing" />
         <ol className="timeline timeline-full">
           {newestFirst(data.career).map((role) => (
             <li key={role.org} data-reveal>
@@ -486,6 +496,7 @@ export function HobbiesPage() {
         <div className="wrap hobby-head">
           <h2 data-split="words">Art</h2>
           <p className="muted" data-reveal>{media.join(' · ')}</p>
+          <StageFrame show={{ shape: 'wave', rotX: 0.55, spin: 0.05, flow: 'left', scale: 0.8 }} label="Brush strokes" />
         </div>
         <div className="wrap masonry">
           {items.map((item, index) => (
@@ -513,6 +524,7 @@ export function HobbiesPage() {
         <div className="wrap hobby-head">
           <h2 data-split="words">{data.gaming.channel}</h2>
           <p className="lede" data-reveal>{data.gaming.line}</p>
+          <StageFrame show={{ shape: 'gamepad', rotX: -0.3, rotY: -0.45, spin: 0, scrollTurn: 0.8, flow: 'right' }} label="Player one" />
           <div className="gaming-stats" data-reveal="stagger">
             <div>
               <b>{videos.length || data.gaming.stats.videos}</b>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Agent } from './site/agent/Agent';
 import { loadPortfolio, PortfolioContext } from './site/data/portfolio';
@@ -9,8 +9,10 @@ import { AboutPage, HobbiesPage, NotFoundPage, SyncBotPage } from './site/pages/
 import { CaseStudyPage, WorkPage } from './site/pages/Work';
 import { stage } from './site/stage/director';
 import { baseOf, currentTheme, ensureFonts, themeInfo, useTheme } from './site/theme';
-import { AnimeScene } from './site/ui/AnimeScene';
 import { Footer, Nav, PageTransition, ScrollTopButton, StageCanvas } from './site/ui/Layout';
+
+/** The Anime look's landscape: loaded only when that look is picked. */
+const AnimeScene = lazy(() => import('./site/ui/AnimeScene').then((module) => ({ default: module.AnimeScene })));
 
 /** "/#contact" and friends: scroll there once the page has rendered. */
 function HashScroll() {
@@ -61,7 +63,11 @@ export function App() {
   return (
     <PortfolioContext.Provider value={data}>
       {/* The Anime look's landscape, under the particles. */}
-      {theme === 'anime' && <AnimeScene />}
+      {theme === 'anime' && (
+        <Suspense fallback={null}>
+          <AnimeScene />
+        </Suspense>
+      )}
       <StageCanvas />
       <div className="grain" aria-hidden="true" />
       <Nav />

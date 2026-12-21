@@ -1613,15 +1613,49 @@
     border-color 0.4s;
 }
 /*
- * The ring: the launcher's own background is the running gradient, its face
- * (::before) covers all but a 2px edge, and a blurred copy (::after) glows
- * around it, so the button always reads as alive in the theme's colours.
+ * The ring: a running gradient behind the launcher (.agent-launcher-ring),
+ * its face (::before) covering all but a 2px edge, and a blurred copy
+ * (.is-halo) glowing around it, so the button always reads as alive in the
+ * theme's colours. The gradient (--ring) is turned as a whole layer, which
+ * the GPU does on its own; turning the gradient's angle instead repainted
+ * the button, and its blur, on every frame of every page.
  */
 .agent-launcher {
   isolation: isolate;
   border: 0;
-  background: conic-gradient(from var(--spin), var(--signal), var(--accent), var(--signal-2), var(--signal));
-  animation: spin-grad 3s linear infinite;
+  background: none;
+  --ring: conic-gradient(var(--signal), var(--accent), var(--signal-2), var(--signal));
+}
+.agent-launcher-ring {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+.agent-launcher-ring::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 300%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: var(--ring);
+  animation: ring-turn 3s linear infinite;
+}
+@keyframes ring-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+.agent-launcher-ring.is-halo {
+  inset: -3px;
+  z-index: -3;
+  filter: blur(12px);
+  opacity: 0.55;
+  transition: opacity 0.4s;
 }
 .agent-launcher::before {
   content: '';
@@ -1631,18 +1665,7 @@
   border-radius: inherit;
   background: radial-gradient(circle at 85% 30%, #1b2433, #0b0f16 70%);
 }
-.agent-launcher::after {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  z-index: -2;
-  border-radius: inherit;
-  background: inherit;
-  filter: blur(12px);
-  opacity: 0.55;
-  transition: opacity 0.4s;
-}
-.agent-launcher:is(:hover, :focus-visible)::after {
+.agent-launcher:is(:hover, :focus-visible) .agent-launcher-ring.is-halo {
   opacity: 0.9;
 }
 .agent-launcher-orb {

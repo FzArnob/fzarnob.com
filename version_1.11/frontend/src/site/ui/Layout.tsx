@@ -22,14 +22,18 @@ import { track, trackPage, trackSections, type PageTag } from '../track';
 import { Icon, Mark, ThemeIcon } from './Icons';
 import { useResumeDownload } from '../resume/useResume';
 
-/** The fixed particle canvas behind every page. */
+/**
+ * The particle canvas's home: fixed behind every page on wide screens. On
+ * phones the canvas moves from here into the page's frames (ui/StageFrame).
+ * The canvas is made by the director, not React, so it can move freely.
+ */
 export function StageCanvas() {
-  const ref = useRef<HTMLCanvasElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!ref.current) return;
     return mountStage(ref.current, reducedMotion);
   }, []);
-  return <canvas className="stage" ref={ref} aria-hidden="true" />;
+  return <div className="stage-home" ref={ref} />;
 }
 
 /**

@@ -6,13 +6,14 @@ import { openAgent } from '../agent/store';
 import { featured, loadGamingVideos, usePortfolio } from '../data/portfolio';
 import { formatPeriod, grownTotal, isCurrent, newestFirst, numberShown, yearOf, type Growth, type Portfolio } from '../data/types';
 import { gsap, reducedMotion, scrollToElement, SplitText } from '../motion/motion';
-import { stage, useScene } from '../stage/director';
+import { stage, useScene, type FrameShow } from '../stage/director';
 import type { Pose } from '../stage/Stage';
 import { useTheme } from '../theme';
 import { track } from '../track';
 import { Icon } from '../ui/Icons';
 import { usePage } from '../ui/Layout';
 import { PhotoViewer } from '../ui/PhotoViewer';
+import { StageFrame } from '../ui/StageFrame';
 import type { GamingVideo } from '../../types/gaming';
 import { useResumeDownload } from '../resume/useResume';
 
@@ -62,27 +63,28 @@ const LOOP: Pose = {
   flow: 'sweep',
   assemble: [0.2, 0.47],
   scrollSpin: { turn: -Math.PI * 1.5, range: [0.52, 0.78] },
-  // On a phone, set by loopPose from the screen's width.
-  narrowScale: 0.52,
 };
-/**
- * The ring on a phone: its diameter about 64% of the screen's width, so it
- * fills the screen and Make and Fix still fit beside it. The stage sizes
- * shapes by the screen's height (a 35° view from 12.5 units on a tall
- * screen), so the scale is worked out from the width over the height.
- */
-function loopPose(): Pose {
-  const w = window.innerWidth;
-  const h = document.querySelector<HTMLElement>('.stage')?.clientHeight || window.innerHeight;
-  if (w >= 900 || w / h >= 1) return LOOP;
-  const unitsPerPx = (2 * 12.5 * Math.tan((35 / 2) * (Math.PI / 180))) / h;
-  const fit = (0.32 * w * unitsPerPx) / RING_R;
-  return { ...LOOP, narrowScale: Math.min(1, Math.max(0.45, fit)) };
-}
 const BEYOND: Pose = { shape: 'gamepad', x: 3, y: 0.9, scale: 0.6, rotX: -0.35, rotY: -0.4, spin: 0, scrollTurn: 0.8, dim: 0.7, flow: 'left' };
 const BEYOND_HALO: Pose = { shape: 'halo', x: 0, scale: 1, spin: 0, dim: 0.45, flow: 'out' };
 const ASK: Pose = { shape: 'chat', x: -2.7, scale: 0.85, rotY: 0.35, spin: 0, scrollTurn: 0.6, flow: 'out' };
 const CONTACT: Pose = { shape: 'plane', x: 3, y: 1.2, scale: 0.7, rotY: -0.25, spin: 0, scrollTurn: 0.5, dim: 0.6, flow: 'right' };
+
+/*
+ * On a phone each part has its shape in a frame of its own (ui/StageFrame),
+ * centred and at full brightness. Scale 1 fills the frame.
+ */
+const FRAMES = {
+  hero: { shape: 'logo', rotY: -0.3, spin: 0, scrollTurn: 0.9, flow: 'out' },
+  thesis: { shape: 'chip', rotX: -0.55, rotY: -0.35, spin: 0.08, scrollTurn: 1.2, flow: 'out', scale: 1.15 },
+  focus: { ...CLIMB, y: -0.45, scale: 0.86, animate: { perScreen: STEPS_PER_SCREEN, evolve: 0.5 } },
+  career: { ...CLIMB, y: -0.45, scale: 0.86, animate: { perScreen: STEPS_PER_SCREEN, evolve: 1 } },
+  work: { shape: 'agents', spin: 0, flow: 'down', scale: 0.95, animate: { perSection: 1, evolve: 1 } },
+  // Gathers with the scroll and rolls as on wide screens, so the words land with it.
+  loop: { shape: 'ring', spin: 0, flow: 'sweep', scale: 0.92, assemble: LOOP.assemble, scrollSpin: LOOP.scrollSpin },
+  beyond: { shape: 'gamepad', rotX: -0.35, rotY: -0.4, spin: 0, scrollTurn: 0.8, flow: 'left' },
+  ask: { shape: 'chat', rotY: 0.35, spin: 0, scrollTurn: 0.6, flow: 'out', scale: 1.1 },
+  contact: { shape: 'plane', rotY: -0.25, spin: 0, scrollTurn: 0.5, flow: 'right' },
+} satisfies Record<string, FrameShow>;
 
 /* --------------------------------------------------------------- pieces */
 
@@ -113,15 +115,22 @@ function decodeInto(el: HTMLElement, text: string, charsPerFrame = 1.6) {
   decoding.set(el, requestAnimationFrame(run));
 }
 
-/** Cycles the roles, each one decoding out of noise. */
+/** Cycles the roles, each one decoding out of noise; it waits while scrolled out of sight. */
 function Roles({ roles, start }: { roles: string[]; start: boolean }) {
   const [text, setText] = useState(roles[0] ?? '');
+  const box = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    if (!start || reducedMotion || roles.length < 2) return;
+    if (!start || reducedMotion || roles.length < 2 || !box.current) return;
     let index = 0;
     let frame = 0;
     let timer = 0;
     let raf = 0;
+    let seen = true;
+    let waiting = false;
+    const next = () => {
+      if (seen) raf = requestAnimationFrame(run);
+      else waiting = true;
+    };
     const run = () => {
       const target = roles[index];
       const done = Math.floor(frame / 2);
@@ -132,17 +141,26 @@ function Roles({ roles, start }: { roles: string[]; start: boolean }) {
         timer = window.setTimeout(() => {
           index = (index + 1) % roles.length;
           frame = 0;
-          raf = requestAnimationFrame(run);
+          next();
         }, 2400);
     };
-    timer = window.setTimeout(() => (raf = requestAnimationFrame(run)), 1800);
+    const observer = new IntersectionObserver(([entry]) => {
+      seen = entry.isIntersecting;
+      if (seen && waiting) {
+        waiting = false;
+        next();
+      }
+    });
+    observer.observe(box.current);
+    timer = window.setTimeout(next, 1800);
     return () => {
+      observer.disconnect();
       window.clearTimeout(timer);
       cancelAnimationFrame(raf);
     };
   }, [start, roles]);
   return (
-    <span className="roles" aria-label={roles.join(', ')}>
+    <span ref={box} className="roles" aria-label={roles.join(', ')}>
       <span aria-hidden="true">{text}</span>
     </span>
   );
@@ -277,10 +295,13 @@ function LoopRing({ loop, sectionRef }: { loop: Portfolio['loop']; sectionRef: R
     let gap = 0;
     let lineHeight = 0;
     let lines: number[][] = [];
+    // Half of each step word's width: measured with the rest, never between the frame's writes.
+    let halves: number[] = [];
     const measure = (vw: number) => {
       if (measuredAt === vw) return;
       measuredAt = vw;
       widths = introWords.current.map((el) => el?.offsetWidth ?? 0);
+      halves = words.current.map((el) => (el?.offsetWidth ?? 0) / 2 + 10);
       const size = parseFloat(getComputedStyle(intro.current ?? document.body).fontSize);
       gap = size * 0.28;
       lineHeight = size * 1.22;
@@ -360,7 +381,7 @@ function LoopRing({ loop, sectionRef }: { loop: Portfolio['loop']; sectionRef: R
           let x = centre.x + (dx * Math.cos(swing) - dy * Math.sin(swing)) * reach;
           const y = centre.y + (dx * Math.sin(swing) + dy * Math.cos(swing)) * reach;
           // On a narrow screen a landed word is kept inside the edges.
-          const half = el.offsetWidth / 2 + 10;
+          const half = halves[i] ?? 10;
           x += (Math.min(vw - half, Math.max(half, x)) - x) * e;
           el.style.transform = `translate(${x - rect.left}px, ${y - rect.top}px) translate(-50%, -50%) scale(${0.7 + 0.3 * e})`;
           el.style.opacity = String(e * hold);
@@ -403,6 +424,7 @@ function LoopRing({ loop, sectionRef }: { loop: Portfolio['loop']; sectionRef: R
   return (
     <div className="loop-pin">
       <div ref={view} className="loop-view">
+        <StageFrame show={FRAMES.loop} />
         <p ref={intro} className="loop-intro" aria-label={sentence.join(' ')}>
           {sentence.map((word, index) => (
             <span
@@ -457,8 +479,8 @@ function LiveTotal({ growth }: { growth: Growth }) {
  * Names on the agents falling and spiralling behind Selected work. Each label
  * rides on its agent's glowing head: the moving shape reports every frame where
  * the heads are and how near the viewer each one is. Labels at the back fade,
- * so the depth reads and the rows underneath stay clear. Wide screens only: on
- * a phone the shape sits behind the text, and labels would crowd it.
+ * so the depth reads and the rows underneath stay clear. On a phone they ride
+ * on the agents in the section's frame.
  */
 function WorkAgents({ agents, sectionRef }: { agents: string[]; sectionRef: RefObject<HTMLElement | null> }) {
   const box = useRef<HTMLDivElement>(null);
@@ -474,7 +496,7 @@ function WorkAgents({ agents, sectionRef }: { agents: string[]; sectionRef: RefO
       stop = stage.watch([], (frame) => {
         const el = box.current;
         if (!el) return;
-        const on = frame.shape === 'agents' && frame.markers.length > 0 && window.innerWidth >= 900;
+        const on = frame.shape === 'agents' && frame.markers.length > 0;
         shown += ((on ? 1 : 0) - shown) * 0.08;
         el.style.opacity = shown.toFixed(3);
         frame.markers.forEach((p, i) => {
@@ -651,7 +673,7 @@ export function HomePage() {
   useScene(refs.focus, FOCUS);
   useScene(refs.career, CAREER);
   useScene(refs.work, WORK);
-  useScene(refs.loop, loopPose);
+  useScene(refs.loop, LOOP);
   useScene(refs.beyond, BEYOND);
   // Once the pictures come up the gamepad breaks into a loose halo round the
   // edges, so it never sits over the art or the gaming card.
@@ -741,14 +763,27 @@ export function HomePage() {
   const cue = useRef<HTMLButtonElement>(null);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
-    const onScroll = () => {
+    // How far down the cue's lower edge is, less a screen: measured once and on
+    // resize, so scrolling itself reads no layout.
+    let below = 0;
+    const measure = () => {
       const rect = cue.current?.getBoundingClientRect();
-      const below = rect ? rect.bottom + window.scrollY - window.innerHeight + 24 : 0;
-      setScrolled(window.scrollY > Math.max(8, below));
+      below = rect ? rect.bottom + window.scrollY - window.innerHeight + 24 : 0;
     };
-    onScroll();
+    const onScroll = () => setScrolled(window.scrollY > Math.max(8, below));
+    const onResize = () => {
+      measure();
+      onScroll();
+    };
+    onResize();
+    // The hero settles once the fonts are in.
+    void document.fonts.ready.then(onResize);
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
+    };
   }, []);
 
   const [viewing, setViewing] = useState<number | null>(null);
@@ -762,6 +797,7 @@ export function HomePage() {
     <main ref={root} className="home">
       {/* ------------------------------------------------------------- arrival */}
       <section ref={refs.hero} className={`hero${arrived ? ' is-arrived' : ''}`} data-track="HERO">
+        <StageFrame show={FRAMES.hero} />
         <div className="wrap hero-inner">
           {/* On phones these sit on a pane of glass over the particles (mobile.css). */}
           <div className="hero-copy">
@@ -818,6 +854,7 @@ export function HomePage() {
             <ThesisWords text={pos.thesis} highlights={pos.thesis_highlights} />
           </div>
         </div>
+        <StageFrame show={FRAMES.thesis} label="From a sketch to a chip" wrap />
         <div ref={refs.numbers} className="wrap numbers" data-reveal="row">
           {data.numbers.map((item) => {
             const shown = numberShown(item);
@@ -841,6 +878,7 @@ export function HomePage() {
       <section ref={refs.focus} id="approach" className="scene focus" data-track="FOCUS">
         <div className="wrap">
           <p className="kicker" data-reveal>What I do</p>
+          <StageFrame show={FRAMES.focus} label="One step at a time" />
           <div className="focus-list">
             {data.focus.map((item, index) => (
               <article key={item.id} className="focus-item" data-reveal data-delay={index * 0.08}>
@@ -868,6 +906,7 @@ export function HomePage() {
         <div className="wrap">
           <p className="kicker" data-reveal>Where I've worked</p>
           <h2 data-split="words">Five years of shipping, for others and for myself.</h2>
+          <StageFrame show={FRAMES.career} label="Still climbing" />
           <ol className="timeline">
             {careerRoles.map((role) => (
               <li key={role.org} data-reveal>
@@ -895,6 +934,7 @@ export function HomePage() {
             <p className="kicker" data-reveal>Selected work</p>
             <h2 data-split="words">Things I designed end to end, and shipped.</h2>
           </div>
+          <StageFrame show={FRAMES.work} label="Agents at work" />
           <ul className="rows">
             {picks.map((project, index) => (
               <li key={project.slug} data-reveal>
@@ -933,6 +973,7 @@ export function HomePage() {
         <div className="wrap">
           <p className="kicker" data-reveal>Beyond code</p>
           <h2 data-split="words">I draw, paint, take photos and play.</h2>
+          <StageFrame show={FRAMES.beyond} label="Player one" />
         </div>
         <div ref={refs.beyondBody}>
           <div className="wrap beyond-art">
@@ -1022,6 +1063,7 @@ export function HomePage() {
           <div className="split-text">
             <p className="kicker" data-reveal>Ask my AI</p>
             <h2 data-split="words">Questions at 3am? SyncBot knows my work end to end.</h2>
+            <StageFrame show={FRAMES.ask} label="Ask away" />
             <p className="lede" data-reveal>
               It answers about my projects and how I build, and helps with anything else: code, maths, writing, a live web search.
               Pick the model you like; the conversation follows you.
@@ -1052,6 +1094,7 @@ export function HomePage() {
           <h2 className="contact-title" data-split="chars">
             {data.contact.headline}
           </h2>
+          <StageFrame show={FRAMES.contact} label="On its way" />
           <p className="lede" data-reveal>
             {data.contact.line} {pos.availability.line}
           </p>

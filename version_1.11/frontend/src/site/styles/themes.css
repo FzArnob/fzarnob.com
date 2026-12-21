@@ -624,14 +624,14 @@ html[data-theme='classic'] {
 /* SyncBot as a letter on paper; the launcher is a wax seal. */
 /* A paper button ringed in ink, so SyncBot shows in its own ink and red. */
 [data-theme='classic'] .agent-launcher {
-  background: conic-gradient(from var(--spin), var(--accent), var(--signal), var(--text), var(--accent));
+  --ring: conic-gradient(var(--accent), var(--signal), var(--text), var(--accent));
   border: 0;
   box-shadow: 3px 3px 0 rgba(27, 25, 22, 0.18);
 }
 [data-theme='classic'] .agent-launcher::before {
   background: #f7f3ea;
 }
-[data-theme='classic'] .agent-launcher::after {
+[data-theme='classic'] .agent-launcher-ring.is-halo {
   opacity: 0.3;
 }
 [data-theme='classic'] .agent-launcher-glow {
@@ -1324,16 +1324,18 @@ html[data-theme='retro'] {
 /* --- SyncBot as a dialog box; the launcher a pixel robot */
 [data-theme='retro'] .agent-launcher {
   border-radius: 0;
-  background: conic-gradient(from var(--spin), var(--gold), var(--signal), var(--accent), var(--gold));
+  --ring: conic-gradient(var(--gold), var(--signal), var(--accent), var(--gold));
   border: 0;
   box-shadow: 4px 4px 0 0 rgba(0, 0, 0, 0.35);
+}
+[data-theme='retro'] .agent-launcher-ring::before {
   animation-timing-function: steps(12);
 }
 [data-theme='retro'] .agent-launcher::before {
   inset: 3px;
   background: var(--surface);
 }
-[data-theme='retro'] .agent-launcher::after {
+[data-theme='retro'] .agent-launcher-ring.is-halo {
   filter: blur(8px);
   opacity: 0.45;
 }
@@ -1515,29 +1517,6 @@ html[data-theme='retro'] {
   [data-theme='retro'] {
     --brand-x: 27px;
     --brand-y: 28px;
-    /* Crisp pixel particles read as noise through thin glass: near-solid
-       panes, so only a soft glow of the logo shows behind the text. */
-    --glass: color-mix(in srgb, var(--night) 88%, transparent);
-    --glass-blur: blur(4px);
-    /* Text outside the panes: a tight, dense halo, near solid around the letters. */
-    --halo:
-      0 0 1px var(--night),
-      0 0 2px var(--night),
-      0 0 3px var(--night),
-      0 0 5px var(--night),
-      0 0 8px var(--night),
-      0 0 12px var(--night),
-      0 0 18px var(--night),
-      0 0 28px color-mix(in srgb, var(--night) 85%, transparent);
-  }
-  /* On a phone the shapes stand behind the words: solid pixels, toned down. */
-  [data-theme='retro'] .stage {
-    opacity: 0.55;
-  }
-  [data-theme='retro'] :is(.rows, .timeline, .about-text, .plain-list, .research, .principles ol, .video, .hero-copy),
-  [data-theme='retro'] .case-block:not(#story) {
-    border: 0;
-    box-shadow: var(--px);
   }
 }
 

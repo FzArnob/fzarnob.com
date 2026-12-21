@@ -202,6 +202,10 @@
   opacity: 0;
   transform: translateY(12px);
 }
+/* Out of sight, the colour wave stops: it repaints the arrows every frame. */
+.scroll-cue.is-gone .chevron i {
+  animation-play-state: paused;
+}
 /*
  * One wave of colour runs down the three arrows, top to bottom, over and
  * over, through the look's three colours (--cue-1, 2, 3). Each arrow is
@@ -380,7 +384,6 @@
   height: 6px;
   border-radius: 50%;
   background: var(--signal);
-  animation: beat 2.4s infinite;
 }
 
 /* ------------------------------------------- what I do, and how (compact) */

@@ -62,7 +62,8 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
-    // three.js is one lazy chunk loaded after the first paint; it is large by nature.
-    chunkSizeWarningLimit: 600,
+    // The resume's PDF maker (pdfmake) is a lazy chunk loaded on the first
+    // download; it is large by nature. Everything else stays well under this.
+    chunkSizeWarningLimit: 900,
   },
 });

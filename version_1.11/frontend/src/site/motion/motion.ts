@@ -29,19 +29,46 @@ export const reducedMotion =
 
 let lenis: Lenis | null = null;
 
+/*
+ * Lenis is fed a frame only while it is gliding. A frame callback left on the
+ * ticker for good kept GSAP from ever sleeping: the page drew a frame on every
+ * screen refresh, on every page, even with nothing moving.
+ */
+let lenisAwake = false;
+let lenisQuiet = 0;
+const lenisFrame = (time: number) => {
+  if (!lenis) return;
+  lenis.raf(time * 1000);
+  if (lenis.isScrolling) lenisQuiet = 0;
+  else if ((lenisQuiet += 1) > 30) {
+    lenisAwake = false;
+    gsap.ticker.remove(lenisFrame);
+  }
+};
+function wakeLenis() {
+  lenisQuiet = 0;
+  if (lenisAwake || !lenis) return;
+  lenisAwake = true;
+  gsap.ticker.add(lenisFrame);
+}
+
 export function startSmoothScroll(): () => void {
-  if (reducedMotion) return () => undefined;
+  // Touch screens scroll natively (Lenis leaves touch alone), so there it would only add work.
+  if (reducedMotion || window.matchMedia('(hover: none) and (pointer: coarse)').matches) return () => undefined;
   lenis = new Lenis({ lerp: 0.11, wheelMultiplier: 0.95 });
   lenis.on('scroll', ScrollTrigger.update);
   // Pages render after Lenis measured them: re-measure whenever layout settles.
   const remeasure = () => lenis?.resize();
   ScrollTrigger.addEventListener('refresh', remeasure);
-  const raf = (time: number) => lenis?.raf(time * 1000);
-  gsap.ticker.add(raf);
+  // A wheel turn is what starts a glide; Lenis hears it on the window after this does.
+  window.addEventListener('wheel', wakeLenis, { capture: true, passive: true });
   gsap.ticker.lagSmoothing(0);
+  wakeLenis();
   return () => {
     ScrollTrigger.removeEventListener('refresh', remeasure);
-    gsap.ticker.remove(raf);
+    window.removeEventListener('wheel', wakeLenis, { capture: true });
+    gsap.ticker.remove(lenisFrame);
+    lenisAwake = false;
     lenis?.destroy();
     lenis = null;
   };
@@ -55,7 +82,10 @@ export function scrollToTop() {
 /** Glides back to the top (the back-to-top button); a running preview stops first. */
 export function scrollToTopSmooth() {
   stopPreview();
-  if (lenis) lenis.scrollTo(0, { duration: reducedMotion ? 0 : 1.2 });
+  if (lenis) {
+    wakeLenis();
+    lenis.scrollTo(0, { duration: reducedMotion ? 0 : 1.2 });
+  }
   else window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
 }
 
@@ -63,6 +93,7 @@ export function scrollToElement(target: string | HTMLElement) {
   const element = typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target;
   if (!element) return;
   if (lenis) {
+    wakeLenis();
     lenis.resize();
     lenis.scrollTo(element, { offset: -24, duration: 1.4 });
   }

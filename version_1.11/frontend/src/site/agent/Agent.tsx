@@ -782,6 +782,8 @@ export function Agent() {
           }}
           aria-label="Ask SyncBot"
         >
+          <span className="agent-launcher-ring is-halo" aria-hidden="true" />
+          <span className="agent-launcher-ring" aria-hidden="true" />
           <span className="agent-launcher-label" aria-hidden="true">
             Ask SyncBot
           </span>

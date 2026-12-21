@@ -9,6 +9,7 @@ import { track } from '../track';
 import { BotMark, Icon } from '../ui/Icons';
 import { usePage } from '../ui/Layout';
 import { PhotoViewer } from '../ui/PhotoViewer';
+import { StageFrame } from '../ui/StageFrame';
 
 /** Client work first, then my own tools and models, then products, then the early years. */
 const ORDER: GroupId[] = ['client-work', 'living-tools', 'models-agents', 'products', 'archive'];
@@ -25,6 +26,9 @@ function sorted(data: ReturnType<typeof usePortfolio>, group: GroupId): Project[
 }
 
 /* ------------------------------------------------------------- the index */
+
+/** A project's logo in a phone's frame. */
+const FRAME_LOGO = { rotY: -0.2, spin: 0, scrollTurn: 0.3, flow: 'left' } as const;
 
 /** The logo beside the list, in the right-hand column. */
 const INDEX_LOGO = { x: 3.9, y: 0.05, scale: 0.54, rotY: -0.2, spin: 0, scrollTurn: 0.3, flow: 'left' } as const;
@@ -197,6 +201,11 @@ export function WorkPage() {
               <h2>{data.meta.groups[group].title}</h2>
               <p>{data.meta.groups[group].line}</p>
             </div>
+            {/* On a phone: the logo of the group's row on the middle line, or its newest. */}
+            {(() => {
+              const lead = active?.group === group ? active : sorted(data, group)[0];
+              return lead ? <StageFrame show={{ ...FRAME_LOGO, project: lead.slug }} label={lead.name} /> : null;
+            })()}
             <ul className="rows">
               {sorted(data, group).map((project) => (
                 <li key={project.slug} data-slug={project.slug}>
@@ -428,6 +437,7 @@ function ProjectPage({ project }: { project: Project }) {
           <p className="case-tagline" data-split="lines">
             {project.tagline}
           </p>
+          <StageFrame show={{ rotY: -0.2, spin: 0, scrollTurn: 0.5, flow: 'out', project: project.slug }} label={project.kind} />
           {/* The spec line: what kind of software, when, its state, and my part. */}
           <dl className="sw-spec" data-reveal="stagger">
             {spec.map(([label, value]) => (

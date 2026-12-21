@@ -80,8 +80,15 @@ export function trackPage(next: PageTag, detail = 'VISIT'): () => void {
   let shownMs = 0;
   let visibleSince = document.visibilityState === 'visible' ? Date.now() : 0;
 
+  // The page's height is a layout read: taken only when the page changes size
+  // (a ResizeObserver reports after layout, for free), never while scrolling.
+  // Once the end is reached, nothing is checked at all.
+  let max = 0;
+  const sizer = new ResizeObserver(() => {
+    max = document.documentElement.scrollHeight - window.innerHeight;
+  });
+  sizer.observe(document.documentElement);
   const onScroll = () => {
-    const max = document.documentElement.scrollHeight - window.innerHeight;
     if (max <= 0) return;
     const quarter = Math.floor((window.scrollY / max) * 4) * 25;
     for (const mark of [25, 50, 75, 100]) {
@@ -89,6 +96,10 @@ export function trackPage(next: PageTag, detail = 'VISIT'): () => void {
         reached.add(mark);
         track('SCROLL_DEPTH', 'SCROLL', String(mark), { value: mark, data: { pv }, path });
       }
+    }
+    if (reached.size === 4) {
+      window.removeEventListener('scroll', onScroll);
+      sizer.disconnect();
     }
   };
   const settle = () => {
@@ -115,6 +126,7 @@ export function trackPage(next: PageTag, detail = 'VISIT'): () => void {
   // On document: runs before the collector's own listener on window sends the queue.
   document.addEventListener('visibilitychange', onVisibility);
   return () => {
+    sizer.disconnect();
     window.removeEventListener('scroll', onScroll);
     document.removeEventListener('visibilitychange', onVisibility);
     settle();
