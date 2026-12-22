@@ -3,431 +3,1726 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>fzarnob.com 1.11 — architecture and data flow</title>
+<title>fzarnob.com — how it works, explained simply</title>
+<meta name="description" content="What fzarnob.com does and how it works, in plain words: every feature, the big picture, the journeys data takes, where data is kept, and why it is built this way." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <style>
+  /* The portfolio's default look ("Dark"): night sky, teal signal, crimson accent, Geist type. */
   :root {
-    --bg: #ffffff; --surface: #f6f7f9; --line: #d9dde3; --text: #1b1f24; --muted: #5b6470; --faint: #8a93a0;
-    --static: #d97706; --static-soft: #fff4e5; --app: #2563eb; --app-soft: #eaf1ff; --db: #0f9d76; --db-soft: #e6f6f1;
-    --ext: #7c4dcc; --ext-soft: #f2ecfc;
+    --night: #07090d;
+    --surface: #0d1118;
+    --raise: #121925;
+    --line: rgba(232, 238, 246, 0.09);
+    --line-2: rgba(232, 238, 246, 0.16);
+    --text: #e9edf3;
+    --soft: #e1e7ef;
+    --dim: #c3ccd9;
+    --faint: #9ba8ba;
+    --signal: #00d3b4;
+    --signal-2: #5ff0d9;
+    --signal-soft: rgba(0, 211, 180, 0.12);
+    --accent: #fd2155;
+    --accent-soft: rgba(253, 33, 85, 0.12);
+    --gold: #f5b84b;
+    --gold-soft: rgba(245, 184, 75, 0.12);
+    --sans: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    --pad: clamp(20px, 5.2vw, 76px);
+    --max: 1240px;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    color-scheme: dark;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0f1216; --surface: #171b21; --line: #2b323c; --text: #e7eaee; --muted: #a4adb8; --faint: #7a8491;
-      --static-soft: #2a1d0c; --app-soft: #142036; --db-soft: #0f2620; --ext-soft: #211833;
-    }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { border-radius: 9px; background-image: linear-gradient(125deg, var(--signal), var(--accent)); }
+  ::selection { background: var(--signal); color: var(--night); }
+
+  body {
+    margin: 0;
+    background: var(--night);
+    color: var(--text);
+    font: 400 16px/1.65 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 1080px; margin: 0 auto; padding: 48px 24px 96px; }
-  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 8px; }
-  h2 { font-size: 1.4rem; margin: 56px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
-  h3 { font-size: 1.1rem; margin: 28px 0 8px; }
-  .lead { color: var(--muted); font-size: 1.08rem; margin: 0 0 24px; }
-  .meta { color: var(--faint); font-size: .9rem; }
-  code { font: .88em ui-monospace, SFMono-Regular, Consolas, monospace; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
-  nav.toc { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; margin: 24px 0; }
-  nav.toc ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 32px; }
-  nav.toc a { color: var(--app); text-decoration: none; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 20px 0; }
-  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
-  .card b { display: block; font-size: 1.5rem; line-height: 1.2; }
-  .card span { color: var(--muted); font-size: .9rem; }
-  table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: .95rem; }
-  th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--line); }
-  th { color: var(--muted); font-weight: 600; font-size: .85rem; text-transform: uppercase; letter-spacing: .03em; }
-  figure { margin: 20px 0 28px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
-  figure svg { width: 100%; height: auto; display: block; }
-  figcaption { color: var(--muted); font-size: .9rem; margin-top: 10px; }
-  ol.steps { padding-left: 22px; } ol.steps li { margin: 6px 0; }
-  .note { border-left: 3px solid var(--app); background: var(--app-soft); padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 16px 0; }
-  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .85rem; color: var(--muted); margin-top: 8px; }
-  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-  .box { stroke-width: 1.5; rx: 10; }
-  .b-static { fill: var(--static-soft); stroke: var(--static); }
-  .b-app { fill: var(--app-soft); stroke: var(--app); }
-  .b-db { fill: var(--db-soft); stroke: var(--db); }
-  .b-ext { fill: var(--ext-soft); stroke: var(--ext); }
-  .b-plain { fill: var(--bg); stroke: var(--line); }
-  .zone { fill: none; stroke: var(--line); stroke-dasharray: 6 5; stroke-width: 1.2; }
-  .t { fill: var(--text); font: 600 14px system-ui, sans-serif; }
-  .s { fill: var(--muted); font: 12px system-ui, sans-serif; }
-  .z { fill: var(--faint); font: 600 12px system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
-  .a { stroke: var(--muted); stroke-width: 1.6; fill: none; marker-end: url(#arrow); }
-  .a-static { stroke: var(--static); marker-end: url(#arrow-static); }
-  .a-app { stroke: var(--app); marker-end: url(#arrow-app); }
-  .a-db { stroke: var(--db); marker-end: url(#arrow-db); }
-  .a-ext { stroke: var(--ext); marker-end: url(#arrow-ext); }
+  /* The site's grain: a teal glow top right, a crimson one bottom left, a vignette, and a faint star field. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(60% 45% at 85% 0%, rgba(0, 211, 180, 0.10), transparent 60%),
+      radial-gradient(50% 45% at 0% 100%, rgba(253, 33, 85, 0.07), transparent 60%),
+      radial-gradient(140% 100% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55)),
+      radial-gradient(1px 1px at 12% 18%, rgba(233, 237, 243, .55), transparent 60%),
+      radial-gradient(1px 1px at 72% 28%, rgba(233, 237, 243, .45), transparent 60%),
+      radial-gradient(1px 1px at 38% 62%, rgba(95, 240, 217, .5), transparent 60%),
+      radial-gradient(1px 1px at 88% 74%, rgba(233, 237, 243, .4), transparent 60%),
+      radial-gradient(1px 1px at 22% 86%, rgba(253, 33, 85, .45), transparent 60%),
+      radial-gradient(1px 1px at 56% 8%, rgba(233, 237, 243, .4), transparent 60%);
+  }
+  .page { position: relative; z-index: 1; }
+
+  a { color: var(--signal-2); text-decoration: none; }
+  a:hover { color: var(--signal); }
+  h1, h2, h3, h4, p { margin: 0; }
+  :focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; border-radius: 6px; }
+
+  .wrap { width: 100%; max-width: var(--max); margin: 0 auto; padding: 0 var(--pad); }
+
+  /* ------------------------------------------------------------ nav */
+  .nav {
+    position: sticky; top: 0; z-index: 10;
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--night) 72%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+  }
+  .nav .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 12px; color: var(--text); font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+  .brand svg { width: 30px; height: 30px; }
+  .brand small { font: 500 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+  .nav-links { display: flex; gap: 4px; margin-left: auto; overflow-x: auto; scrollbar-width: none; }
+  .nav-links::-webkit-scrollbar { display: none; }
+  .nav-links a { color: var(--dim); font-size: 14px; padding: 7px 12px; border-radius: 999px; white-space: nowrap; transition: color .3s, background .3s; }
+  .nav-links a:hover { color: var(--text); background: rgba(233, 237, 243, .06); }
+  .nav-links a.is-on { color: var(--night); background: var(--text); }
+
+  /* ------------------------------------------------------------ type */
+  .hero { padding: clamp(72px, 12vw, 150px) 0 clamp(48px, 7vw, 90px); }
+  h1 { font-size: clamp(44px, 7vw, 104px); line-height: .98; letter-spacing: -0.045em; font-weight: 600; max-width: 13ch; }
+  h1 em { font-style: normal; background: linear-gradient(110deg, var(--signal-2), var(--signal) 45%, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  h2 { font-size: clamp(32px, 4.2vw, 60px); line-height: 1.04; letter-spacing: -0.035em; font-weight: 600; max-width: 18ch; }
+  h3 { font-size: 19px; line-height: 1.3; letter-spacing: -0.015em; font-weight: 600; }
+  h4 { font: 500 12px/1.2 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); margin: 0 0 12px; }
+  .kicker { display: flex; align-items: center; gap: 12px; font: 500 12px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--signal); margin-bottom: 22px; }
+  .kicker::before { content: ''; width: 26px; height: 1px; background: currentColor; opacity: .6; }
+  .lede { font-size: clamp(17px, 1.45vw, 20px); line-height: 1.6; color: var(--soft); max-width: 62ch; margin-top: 28px; }
+  p + p { margin-top: 14px; }
+  .muted { color: var(--dim); }
+  code, .mono { font: 13.5px/1.5 var(--mono); }
+  code { color: var(--signal-2); background: rgba(0, 211, 180, .07); border: 1px solid rgba(0, 211, 180, .16); border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+
+  section.scene { padding: clamp(64px, 9vw, 120px) 0; border-top: 1px solid var(--line); scroll-margin-top: 64px; }
+  .section-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 64px; align-items: end; margin-bottom: clamp(28px, 4vw, 44px); }
+  .section-head p { color: var(--dim); font-size: 17px; max-width: 56ch; }
+  .num { font: 500 12px/1 var(--mono); color: var(--accent); letter-spacing: .1em; margin-right: 10px; }
+
+  /* ------------------------------------------------------------ reading aids */
+  .short { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; align-items: baseline; padding: 20px 24px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--signal) 30%, transparent); background: linear-gradient(120deg, rgba(0, 211, 180, .10), rgba(0, 211, 180, .02)); margin-bottom: clamp(28px, 4vw, 44px); }
+  .short b { font: 500 11.5px/1.6 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--signal-2); white-space: nowrap; }
+  .short p { font-size: 17.5px; line-height: 1.6; color: var(--soft); max-width: 80ch; }
+  .analogy { margin-top: 20px; padding: 18px 22px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent); background: linear-gradient(120deg, rgba(245, 184, 75, .09), rgba(245, 184, 75, .02)); color: var(--soft); }
+  .analogy b { color: var(--gold); font-weight: 600; }
+  .note { margin-top: 20px; padding: 18px 22px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--signal) 28%, transparent); background: linear-gradient(120deg, rgba(0, 211, 180, .09), rgba(0, 211, 180, .02)); color: var(--soft); }
+  .note b { color: var(--signal-2); font-weight: 600; }
+
+  .map { margin-top: clamp(40px, 6vw, 64px); }
+  .map ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .map li a { display: block; height: 100%; padding: 16px 18px; border-radius: 16px; border: 1px solid var(--line); background: rgba(13, 17, 24, .55); color: var(--dim); font-size: 14px; line-height: 1.45; transition: border-color .3s, background .3s; }
+  .map li a:hover { border-color: var(--line-2); background: rgba(18, 25, 37, .7); color: var(--dim); }
+  .map li a span { display: block; font: 500 11px/1 var(--mono); color: var(--accent); letter-spacing: .1em; margin-bottom: 8px; }
+  .map li a strong { display: block; color: var(--text); font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+
+  /* ------------------------------------------------------------ pieces */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 34px; }
+  .chip { display: inline-flex; align-items: center; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line-2); font: 13px/1.3 var(--mono); color: var(--soft); background: rgba(7, 9, 13, .4); }
+  .chip-signal { border-color: color-mix(in srgb, var(--signal) 35%, transparent); color: var(--signal-2); }
+  .chip-accent { border-color: color-mix(in srgb, var(--accent) 40%, transparent); color: #ff7a98; }
+
+  .glass {
+    background: linear-gradient(180deg, rgba(18, 25, 37, .72), rgba(13, 17, 24, .6));
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+  .grid { display: grid; gap: 16px; }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+  .stats { margin-top: clamp(48px, 7vw, 80px); }
+  .stat { padding: 22px 22px 20px; }
+  .stat b { display: block; font-size: clamp(30px, 3.2vw, 44px); line-height: 1; letter-spacing: -0.04em; font-weight: 600; }
+  .stat b sup { font-size: .5em; color: var(--signal); margin-left: 2px; }
+  .stat span { display: block; margin-top: 10px; color: var(--dim); font-size: 14px; line-height: 1.45; }
+
+  .card { padding: 26px; transition: border-color .4s var(--ease), transform .5s var(--ease); }
+  .card:hover { border-color: var(--line-2); transform: translateY(-2px); }
+  .card h3 { margin-bottom: 10px; }
+  .card p { color: var(--dim); font-size: 15px; }
+  .card ul { margin: 12px 0 0; padding: 0; list-style: none; }
+  .card li { position: relative; padding-left: 18px; color: var(--dim); font-size: 15px; margin: 7px 0; }
+  .card li::before { content: ''; position: absolute; left: 0; top: .72em; width: 7px; height: 1px; background: var(--signal); }
+  .card .tag { display: inline-block; font: 500 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; padding: 6px 9px; border-radius: 999px; margin-bottom: 16px; }
+  .card .why { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; color: var(--faint); }
+  .card .why b { color: var(--soft); font-weight: 600; }
+  .tag-s { color: var(--signal-2); background: var(--signal-soft); }
+  .tag-a { color: #ff7a98; background: var(--accent-soft); }
+  .tag-g { color: var(--gold); background: var(--gold-soft); }
+  .tag-n { color: var(--soft); background: rgba(233, 237, 243, .07); }
+
+  .feature-block + .feature-block { margin-top: clamp(56px, 7vw, 88px); }
+  .feature-block > .head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-bottom: 8px; flex-wrap: wrap; }
+  .feature-block > .head h3 { font-size: 28px; letter-spacing: -0.025em; }
+  .feature-block > .head span { color: var(--faint); font: 13px var(--mono); }
+  .feature-block > .intro { color: var(--dim); font-size: 17px; max-width: 70ch; margin-bottom: 22px; }
+  .feature-block > figure { margin-bottom: 16px; }
+
+  figure { margin: 0; padding: clamp(14px, 2vw, 24px); }
+  figure + figure, figure + .grid, .grid + figure, .table-wrap + figure, figure + .table-wrap, figure + .steps, .steps + figure { margin-top: 20px; }
+  figure svg { display: block; width: 100%; height: auto; }
+  .grid > figure, .grid > .table-wrap { margin-top: 0 !important; }
+  figcaption { margin-top: 14px; color: var(--faint); font-size: 14px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 12px; font: 12px var(--mono); color: var(--faint); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
+  .diagram { overflow-x: auto; scrollbar-width: thin; }
+  .swipe { display: none; font: 12px var(--mono); color: var(--faint); margin-bottom: 8px; }
+
+  .table-wrap { overflow-x: auto; padding: 6px 4px; }
+  .table-wrap + .table-wrap { margin-top: 20px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 13px 18px; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  th { font: 500 11.5px/1.2 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
+  td { color: var(--dim); }
+  td:first-child { color: var(--text); font-weight: 500; }
+  td code { white-space: normal; }
+
+  .steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+  .steps li { counter-increment: s; position: relative; padding: 18px 22px 18px 66px; color: var(--dim); }
+  .steps li::before { content: counter(s, decimal-leading-zero); position: absolute; left: 22px; top: 19px; font: 500 13px/1.6 var(--mono); color: var(--signal); }
+  .steps li b { color: var(--text); font-weight: 600; }
+
+  /* Technical detail folds: closed by default, for developers. */
+  details.deep { margin-top: 20px; border: 1px solid var(--line); border-radius: 18px; background: rgba(13, 17, 24, .5); }
+  details.deep > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 12px; padding: 16px 22px; font: 500 13px/1.4 var(--mono); letter-spacing: .06em; color: var(--dim); }
+  details.deep > summary::-webkit-details-marker { display: none; }
+  details.deep > summary::before { content: '+'; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-2); color: var(--signal-2); flex: none; transition: transform .3s var(--ease); }
+  details.deep[open] > summary::before { transform: rotate(45deg); }
+  details.deep > summary:hover { color: var(--text); }
+  details.deep > summary small { margin-left: auto; color: var(--faint); font-size: 12px; letter-spacing: 0; }
+  details.deep > .body { padding: 4px 22px 22px; }
+  details.deep > .body > h4 { margin-top: 28px; }
+  details.deep > .body > h4:first-child { margin-top: 8px; }
+
+  /* A JSON / folder outline */
+  .tree { margin: 0; padding: 24px 26px; font: 13.5px/1.75 var(--mono); color: var(--dim); overflow-x: auto; white-space: pre; }
+  .tree::-webkit-scrollbar { height: 4px; }
+  .tree .k { color: var(--text); }
+  .tree .t { color: var(--signal-2); }
+  .tree .c { color: var(--faint); }
+  .tree .a { color: #ff7a98; }
+
+  .flow-title { display: flex; align-items: center; gap: 14px; margin: clamp(48px, 6vw, 72px) 0 10px; }
+  .flow-title:first-of-type { margin-top: 0; }
+  .flow-title .badge { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 500 13px var(--mono); color: var(--night); background: var(--signal); flex: none; }
+  .flow-title h3 { font-size: 24px; letter-spacing: -0.02em; }
+  .flow-lede { color: var(--dim); font-size: 16.5px; max-width: 72ch; margin-bottom: 18px; }
+
+  .glossary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
+  .glossary div { padding: 18px 22px; }
+  .glossary dt { color: var(--text); font-weight: 600; margin-bottom: 4px; }
+  .glossary dt span { font: 12px var(--mono); color: var(--faint); font-weight: 400; margin-left: 8px; }
+  .glossary dd { margin: 0; color: var(--dim); font-size: 15px; }
+
+  /* SVG diagram styles */
+  .zone { fill: rgba(233, 237, 243, .015); stroke: var(--line-2); stroke-dasharray: 5 6; stroke-width: 1.2; }
+  .zt { fill: var(--faint); font: 500 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+  .box { stroke-width: 1.3; }
+  .b-n { fill: #0f141c; stroke: var(--line-2); }
+  .b-s { fill: rgba(0, 211, 180, .08); stroke: var(--signal); }
+  .b-a { fill: rgba(253, 33, 85, .07); stroke: var(--accent); }
+  .b-g { fill: rgba(245, 184, 75, .07); stroke: var(--gold); }
+  .bt { fill: var(--text); font: 600 14.5px var(--sans); letter-spacing: -0.01em; }
+  .bs { fill: var(--dim); font: 12px var(--sans); }
+  .bm { fill: var(--faint); font: 11px var(--mono); }
+  .bg { fill: var(--gold); font: 11px var(--mono); }
+  .ar { fill: none; stroke-width: 1.5; }
+  .ar-n { stroke: var(--faint); marker-end: url(#m-n); }
+  .ar-s { stroke: var(--signal); marker-end: url(#m-s); }
+  .ar-a { stroke: var(--accent); marker-end: url(#m-a); }
+  .ar-g { stroke: var(--gold); marker-end: url(#m-g); }
   .dash { stroke-dasharray: 5 4; }
-  .n { fill: var(--text); font: 700 11px system-ui, sans-serif; }
-  .nc { fill: var(--bg); stroke: var(--muted); stroke-width: 1.2; }
-  @media print { figure { break-inside: avoid; } }
+  .pin { fill: var(--night); stroke: var(--signal); stroke-width: 1.3; }
+  .pint { fill: var(--signal-2); font: 600 11px var(--mono); }
+  .dots { fill: none; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 0 13; }
+  .dots-s { stroke: var(--signal); }
+  .dots-a { stroke: var(--accent); stroke-dasharray: 0 11; stroke-width: 4; }
+  .bar { fill: rgba(233, 237, 243, .12); }
+  .bar-2 { fill: rgba(233, 237, 243, .22); }
+
+  footer { border-top: 1px solid var(--line); padding: 40px 0 56px; color: var(--faint); font-size: 14px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+  @media (max-width: 980px) {
+    .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .map ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .section-head { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .g2, .g3, .g4, .glossary { grid-template-columns: 1fr; }
+    .brand small { display: none; }
+    .steps li { padding-left: 56px; }
+    th, td { padding: 11px 12px; }
+    .short { grid-template-columns: 1fr; }
+    /* Diagrams keep a readable size and scroll sideways. */
+    .diagram svg { min-width: 760px; }
+    .swipe { display: block; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .card { transition: none; }
+  }
+  @media print {
+    body::before, .nav { display: none; }
+    .glass { break-inside: avoid; }
+  }
 </style>
 </head>
 <body>
-<main>
+<div class="page">
 
-<h1>fzarnob.com 1.11: architecture and data flow</h1>
-<p class="lead">How the site, its analytics and its admin work: the components, how every piece of data moves between them, and why this shape stays fast and cheap on any machine, from a small VM or a home server to a managed platform.</p>
-<p class="meta">Version 1.11 · source: <code>version_1.11/</code></p>
-
-<nav class="toc" aria-label="Contents">
-  <ol>
-    <li><a href="#glance">At a glance</a></li>
-    <li><a href="#architecture">The architecture</a></li>
-    <li><a href="#page">Flow 1: a page load</a></li>
-    <li><a href="#tracking">Flow 2: tracking a visit</a></li>
-    <li><a href="#summaries">Flow 3: the summary pipeline</a></li>
-    <li><a href="#admin">Flow 4: the admin reads</a></li>
-    <li><a href="#publish">Flow 5: publishing content</a></li>
-    <li><a href="#messages">Flow 6: messages and the assistant</a></li>
-    <li><a href="#storage">Where the data lives</a></li>
-    <li><a href="#reliability">Correctness and failure handling</a></li>
-    <li><a href="#selfhost">Running it on a VM or your own machine</a></li>
-    <li><a href="#efficiency">Why it is efficient</a></li>
-    <li><a href="#why">Design decisions</a></li>
-  </ol>
-</nav>
-
-<h2 id="glance">1. At a glance</h2>
-<p>The site is a React single-page app delivered as static files. One small application service handles everything that needs code: tracking, the contact form, the admin and the scheduled jobs. Data lives in a set of SQLite databases. Content is edited in the admin and published as static files through the git repository. The AI assistant (SyncBot) is a separate service.</p>
-<div class="cards">
-  <div class="card"><b>0</b><span>application requests to load a page and its content</span></div>
-  <div class="card"><b>~1.1</b><span>application requests per visit (tracking batches)</span></div>
-  <div class="card"><b>1 write</b><span>per tracking batch on the visitor's request</span></div>
-  <div class="card"><b>1 + 9</b><span>SQLite databases: summaries, plus a rolling archive</span></div>
-  <div class="card"><b>2 h</b><span>between summary runs, or on demand</span></div>
-  <div class="card"><b>≤ 0.16%</b><span>difference from 1.10's figures on 3 years of test data</span></div>
-</div>
-
-<h2 id="architecture">2. The architecture</h2>
-<figure>
-<svg viewBox="0 0 1200 760" role="img" aria-labelledby="arch-title arch-desc">
-  <title id="arch-title">System architecture</title>
-  <desc id="arch-desc">Visitors and the admin reach a web server. Static files are served directly; the application service handles the API, the admin and scheduled jobs, and reads and writes a summaries database and nine archive databases. The service commits content to the git repository, from which a build step publishes new static files. The assistant reads the static content file. The service calls a chat webhook and the YouTube API.</desc>
+<!-- Arrow heads shared by every diagram on the page. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker>
-    <marker id="arrow-static" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--static)"/></marker>
-    <marker id="arrow-app" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--app)"/></marker>
-    <marker id="arrow-db" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--db)"/></marker>
-    <marker id="arrow-ext" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ext)"/></marker>
+    <marker id="m-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9ba8ba"/></marker>
+    <marker id="m-s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#00d3b4"/></marker>
+    <marker id="m-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#fd2155"/></marker>
+    <marker id="m-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f5b84b"/></marker>
   </defs>
-
-  <rect class="zone" x="10" y="40" width="190" height="700" rx="14"/>
-  <text class="z" x="24" y="64">Browsers</text>
-  <rect class="zone" x="230" y="40" width="640" height="700" rx="14"/>
-  <text class="z" x="244" y="64">The server</text>
-  <rect class="zone" x="900" y="40" width="290" height="700" rx="14"/>
-  <text class="z" x="914" y="64">Outside services</text>
-
-  <rect class="box b-plain" x="30" y="100" width="150" height="86"/>
-  <text class="t" x="44" y="128">Visitor</text>
-  <text class="s" x="44" y="148">React site, tracking</text>
-  <text class="s" x="44" y="166">queue, assistant chat</text>
-
-  <rect class="box b-plain" x="30" y="560" width="150" height="70"/>
-  <text class="t" x="44" y="588">Admin</text>
-  <text class="s" x="44" y="608">/admin/ in a browser</text>
-
-  <rect class="box b-static" x="260" y="90" width="300" height="130"/>
-  <text class="t" x="276" y="118">Static files</text>
-  <text class="s" x="276" y="140">HTML, JS, CSS, images, resume</text>
-  <text class="s" x="276" y="158">/data/portfolio.json</text>
-  <text class="s" x="276" y="176">/data/gaming_videos.json</text>
-  <text class="s" x="276" y="198">Served by the web server or a CDN</text>
-
-  <rect class="box b-app" x="260" y="270" width="300" height="250"/>
-  <text class="t" x="276" y="298">Application service</text>
-  <text class="s" x="276" y="322">POST /api/collect · tracking batches</text>
-  <text class="s" x="276" y="342">POST /api/message · contact form</text>
-  <text class="s" x="276" y="362">/admin/ · analytics, content, upkeep</text>
-  <text class="s" x="276" y="382">Scheduler, every minute:</text>
-  <text class="s" x="292" y="400">summary steps and fold (2-hourly runs)</text>
-  <text class="s" x="292" y="418">month folding, archive upkeep</text>
-  <text class="s" x="292" y="436">notification retries, YouTube refresh</text>
-  <text class="s" x="276" y="462">Publishes content to the git repository</text>
-  <text class="s" x="276" y="500">Stateless: all state is in the databases</text>
-
-  <rect class="box b-db" x="600" y="270" width="250" height="110"/>
-  <text class="t" x="616" y="298">Summaries database</text>
-  <text class="s" x="616" y="320">Daily counts, unique-visitor</text>
-  <text class="s" x="616" y="338">counters, location detail, job</text>
-  <text class="s" x="616" y="356">state · a few MB a year</text>
-
-  <rect class="box b-db" x="600" y="410" width="250" height="110"/>
-  <text class="t" x="616" y="438">Archive 1 (home)</text>
-  <text class="s" x="616" y="460">Messages, content, conversations,</text>
-  <text class="s" x="616" y="478">plus raw batches and visit records</text>
-  <text class="s" x="616" y="496">like the other archives</text>
-
-  <rect class="box b-db" x="600" y="550" width="250" height="90"/>
-  <text class="t" x="616" y="578">Archives 2 … 9</text>
-  <text class="s" x="616" y="600">Raw batches (b_YYYYMM) and visit</text>
-  <text class="s" x="616" y="618">records (v_YYYYMM), month by month</text>
-
-  <rect class="box b-static" x="260" y="600" width="300" height="110"/>
-  <text class="t" x="276" y="628">Build and deploy</text>
-  <text class="s" x="276" y="650">On a push to main touching version_1.11/:</text>
-  <text class="s" x="276" y="668">build the front end, deploy the service</text>
-  <text class="s" x="276" y="686">and the new static files</text>
-
-  <rect class="box b-ext" x="920" y="90" width="250" height="100"/>
-  <text class="t" x="936" y="118">Assistant (SyncBot)</text>
-  <text class="s" x="936" y="140">Separate service</text>
-  <text class="s" x="936" y="158">Reads /data/portfolio.json,</text>
-  <text class="s" x="936" y="176">cached 5 minutes</text>
-
-  <rect class="box b-ext" x="920" y="230" width="250" height="70"/>
-  <text class="t" x="936" y="258">Chat webhook</text>
-  <text class="s" x="936" y="280">New contact messages</text>
-
-  <rect class="box b-ext" x="920" y="330" width="250" height="70"/>
-  <text class="t" x="936" y="358">YouTube Data API</text>
-  <text class="s" x="936" y="380">Daily gaming list refresh</text>
-
-  <rect class="box b-ext" x="920" y="600" width="250" height="110"/>
-  <text class="t" x="936" y="628">Git repository</text>
-  <text class="s" x="936" y="650">main branch</text>
-  <text class="s" x="936" y="668">version_1.11/data/*.json</text>
-  <text class="s" x="936" y="686">commits from "Sync live"</text>
-
-  <path class="a a-static" d="M180,130 L258,130"/>
-  <path class="a a-app" d="M180,170 C220,170 220,300 258,300"/>
-  <path class="a a-app" d="M180,595 C220,595 220,470 258,470"/>
-  <path class="a a-db" d="M560,320 L598,320"/>
-  <path class="a a-db" d="M560,460 L598,460"/>
-  <path class="a a-db" d="M560,490 C580,490 580,590 598,590"/>
-  <path class="a a-ext" d="M560,284 L580,284 L580,246 L918,246"/>
-  <path class="a a-ext" d="M560,436 L578,436 L578,395 L880,395 L880,365 L918,365"/>
-  <path class="a a-ext dash" d="M560,505 L582,505 L582,535 L886,535 L886,640 L918,640"/>
-  <path class="a a-static dash" d="M918,690 L562,690"/>
-  <path class="a a-static dash" d="M260,655 L243,655 L243,200 L258,200"/>
-  <path class="a a-ext dash" d="M918,150 L562,150"/>
-
-  <circle class="nc" cx="218" cy="130" r="10"/><text class="n" x="214" y="134">1</text>
-  <circle class="nc" cx="218" cy="240" r="10"/><text class="n" x="214" y="244">2</text>
-  <circle class="nc" cx="580" cy="320" r="10"/><text class="n" x="576" y="324">3</text>
-  <circle class="nc" cx="218" cy="530" r="10"/><text class="n" x="214" y="534">4</text>
-  <circle class="nc" cx="740" cy="535" r="10"/><text class="n" x="736" y="539">5</text>
-  <circle class="nc" cx="750" cy="246" r="10"/><text class="n" x="746" y="250">6</text>
 </svg>
-<figcaption>Numbers match the flows below: 1 page load, 2 tracking, 3 summaries, 4 admin, 5 publishing (dashed: service → git → build → static files), 6 messages and the assistant.</figcaption>
-<div class="legend"><span><i style="background:var(--static)"></i>Static files and the build</span><span><i style="background:var(--app)"></i>Application service</span><span><i style="background:var(--db)"></i>SQLite databases</span><span><i style="background:var(--ext)"></i>Outside services</span></div>
-</figure>
 
-<h3>The components</h3>
-<table>
-  <thead><tr><th>Component</th><th>Code</th><th>Responsibility</th></tr></thead>
-  <tbody>
-    <tr><td>Site</td><td><code>frontend/</code></td><td>React app; queues tracking, web vitals, errors and outbound links; reads the two data files.</td></tr>
-    <tr><td>Tracking endpoint</td><td><code>worker/src/collect.ts</code></td><td>Checks a batch, adds server-side facts (arrival time, IP, user agent, location and network for the IP), compresses it, stores one row.</td></tr>
-    <tr><td>Contact endpoint</td><td><code>worker/src/message.ts</code>, <code>discord.ts</code></td><td>Stores the message, counts it, sends a webhook notification (hourly limit, retries).</td></tr>
-    <tr><td>Summary pipeline</td><td><code>worker/src/rollup/</code></td><td>Runs every 2 hours in small steps; folds counts into the summaries.</td></tr>
-    <tr><td>Admin</td><td><code>worker/src/admin/</code></td><td>Overview, conversations, visits, content editing, messages, upkeep.</td></tr>
-    <tr><td>Archive</td><td><code>worker/src/archive.ts</code></td><td>Spreads month tables over the archive databases; measures them and lets old months go.</td></tr>
-    <tr><td>Publishing</td><td><code>worker/src/publish.ts</code></td><td>Commits data files to the repository; the build publishes them as static files.</td></tr>
-    <tr><td>Assistant</td><td><code>syncbot-worker/</code></td><td>AI chat about the profile; reads the static portfolio file.</td></tr>
-  </tbody>
-</table>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="fzarnob.com, back to top">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><g fill="#fd2155"><polygon points="35.809,5.92 35.842,10.792 73.078,10.498 65.111,20.013 20.598,19.741 20.428,43.179 24.88,43.191 25.22,25.007 67.496,25.007 86.697,5.773"/><polygon points="40.702,32.104 35.842,32.104 35.538,43.812 54.297,44.083 45.754,53.237 20.032,53.003 20.032,97.548 40.645,77.998 40.633,65.148 36.224,65.198 36.224,76.712 24.241,86.812 24.428,58.281 46.276,58.659 67.496,38.839 40.579,38.683"/></g><g fill="#00d3b4"><polygon points="39.663,4.146 39.697,9.018 76.933,8.724 68.965,18.239 24.452,17.968 24.282,41.406 28.734,41.417 29.074,23.234 71.35,23.234 90.551,4"/><polygon points="44.556,30.331 39.697,30.331 39.392,42.039 58.151,42.31 49.608,51.464 23.886,51.23 23.886,95.774 44.5,76.224 44.488,63.375 40.078,63.426 40.078,74.938 28.095,85.038 28.282,56.508 50.132,56.886 71.35,37.066 44.434,36.91"/></g></svg>
+      fzarnob.com <small>how it works</small>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#features">Features</a>
+      <a href="#picture">Big picture</a>
+      <a href="#journeys">Journeys</a>
+      <a href="#data">Data</a>
+      <a href="#safety">Safety nets</a>
+      <a href="#selfhost">Self-hosting</a>
+      <a href="#why">Why</a>
+      <a href="#glossary">Glossary</a>
+    </nav>
+  </div>
+</header>
 
-<h2 id="page">3. Flow 1: a page load</h2>
-<ol class="steps">
-  <li>The browser requests the site. The web server (or a CDN in front of it) returns <code>index.html</code>, scripts and styles. Script and style names carry a content hash, so browsers keep them for a year.</li>
-  <li>The app loads <code>/data/portfolio.json</code> (text, projects, career) and, on the home page, <code>/data/gaming_videos.json</code>. Both are plain static files.</li>
-  <li>If either file fails to load, the app falls back to a copy built into the site at <code>/data/static/</code>.</li>
-</ol>
-<div class="note">Loading a page never runs application code or touches a database. It is the cheapest request a server can answer, and it keeps working even if the application service is down or overloaded.</div>
+<main id="top">
 
-<h2 id="tracking">4. Flow 2: tracking a visit</h2>
-<ol class="steps">
-  <li>The page queues each action: page views, sections seen, scrolls, clicks, time on page, assistant questions and answers, web vitals, script errors, outbound links. The queue is mirrored to local storage, so nothing is lost on a crash or a closed tab.</li>
-  <li>It sends a batch at 50 items, after 60 seconds, or when the tab is hidden (<code>sendBeacon</code>). The first batch of a session adds device facts once: pixel ratio, window size, colour scheme, memory, CPU cores, connection, languages. Every batch says when the browser first saw this visitor, so new and returning visitors are told apart without a lookup.</li>
-  <li><code>POST /api/collect</code> checks the batch, adds what only the server knows (arrival time, IP, user agent, country, region, city, postal code, coordinates, time zone and network for the IP), gzips it and inserts <b>one row</b> into the current month's table. Nothing else happens on the visitor's request: 1 to 3 ms of CPU.</li>
-  <li>If the insert fails, the page keeps the batch and sends it again later.</li>
-</ol>
+<!-- =============================================================== hero -->
+<section class="hero">
+  <div class="wrap">
+    <div class="kicker">fzarnob.com · version 1.11 · explained simply</div>
+    <h1>A portfolio that <em>runs itself.</em></h1>
+    <p class="lede">fzarnob.com is the personal website of Md. Farhan Zaman, a software engineer. It shows Farhan's projects and career with moving particle shapes and ten visual styles. It has an AI assistant, SyncBot, that answers questions about that work. It counts its own visitors without outside trackers, and it has a private admin area for editing the content and reading the numbers. This page explains all of it in plain words, starting with what it does and then how it works.</p>
+    <div class="chips">
+      <span class="chip chip-signal">React · TypeScript · Vite</span>
+      <span class="chip chip-signal">WebGL particle engine</span>
+      <span class="chip">One small back-office service</span>
+      <span class="chip">SQLite databases</span>
+      <span class="chip chip-accent">AI on free allowances</span>
+      <span class="chip">Content published through git</span>
+    </div>
 
-<h2 id="summaries">5. Flow 3: the summary pipeline</h2>
-<figure>
-<svg viewBox="0 0 1200 330" role="img" aria-labelledby="pipe-title">
-  <title id="pipe-title">Summary pipeline: raw batches, steps, step sums, fold, summaries, month folding</title>
-  <defs><marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
-  <rect class="box b-db" x="20" y="40" width="190" height="100"/>
-  <text class="t" x="36" y="68">Raw batches</text>
-  <text class="s" x="36" y="90">b_YYYYMM in the archives</text>
-  <text class="s" x="36" y="108">one gzip row each</text>
-  <rect class="box b-app" x="250" y="40" width="210" height="100"/>
-  <text class="t" x="266" y="68">Run every 2 hours</text>
-  <text class="s" x="266" y="90">small steps</text>
-  <text class="s" x="266" y="108">apply 1.10's visit rules</text>
-  <rect class="box b-db" x="500" y="20" width="210" height="64"/>
-  <text class="t" x="516" y="46">Visit records</text>
-  <text class="s" x="516" y="66">v_YYYYMM, one row a step</text>
-  <rect class="box b-db" x="500" y="96" width="210" height="64"/>
-  <text class="t" x="516" y="122">Conversations</text>
-  <text class="s" x="516" y="142">full text, archive 1</text>
-  <rect class="box b-db" x="500" y="172" width="210" height="64"/>
-  <text class="t" x="516" y="198">Step sums</text>
-  <text class="s" x="516" y="218">one row a step</text>
-  <rect class="box b-app" x="750" y="172" width="170" height="64"/>
-  <text class="t" x="766" y="198">Fold</text>
-  <text class="s" x="766" y="218">each count written once</text>
-  <rect class="box b-db" x="960" y="120" width="220" height="168"/>
-  <text class="t" x="976" y="148">Summaries</text>
-  <text class="s" x="976" y="172">stats_daily: counts per day</text>
-  <text class="s" x="976" y="192">uniq: unique visitors per day</text>
-  <text class="s" x="976" y="210">and month (sets / HyperLogLog)</text>
-  <text class="s" x="976" y="230">detail_daily: location detail,</text>
-  <text class="s" x="976" y="248">one row per group and day</text>
-  <text class="s" x="976" y="272">days folded into months</text>
-  <path class="a" marker-end="url(#arrow2)" d="M210,90 L248,90"/>
-  <path class="a" marker-end="url(#arrow2)" d="M460,70 L498,55"/>
-  <path class="a" marker-end="url(#arrow2)" d="M460,95 L498,125"/>
-  <path class="a" marker-end="url(#arrow2)" d="M460,120 L498,200"/>
-  <path class="a" marker-end="url(#arrow2)" d="M710,204 L748,204"/>
-  <path class="a" marker-end="url(#arrow2)" d="M920,204 L958,204"/>
-  <text class="s" x="20" y="300">A visit's state travels in its record, so a visit continuing in a later run carries on where it stopped.</text>
-  <text class="s" x="20" y="318">Actions more than 30 minutes apart start a new visit.</text>
+    <div class="grid g4 stats">
+      <div class="glass stat"><b>0</b><span>programs run to show a visitor a page: pages are ready-made files</span></div>
+      <div class="glass stat"><b>~1</b><span>request per visit to record what happened, instead of one per click</span></div>
+      <div class="glass stat"><b>1–3<sup>ms</sup></b><span>of server time to save that record</span></div>
+      <div class="glass stat"><b>10</b><span>small database files hold everything the site remembers</span></div>
+    </div>
+
+    <nav class="map" aria-label="What this page covers">
+      <h4>How to read this page</h4>
+      <p class="muted" style="max-width:72ch;margin-bottom:18px">Every section opens with an <b style="color:var(--signal-2)">In short</b> box: read only those and you have the whole story. Grey <b style="color:var(--text)">Technical detail</b> panels hold exact formats for developers; they are closed, and you can skip them. Unfamiliar words are explained in the <a href="#glossary">glossary</a> at the end.</p>
+      <ol>
+        <li><a href="#features"><span>01</span><strong>Features</strong>Everything the site does, for each kind of user.</a></li>
+        <li><a href="#picture"><span>02</span><strong>The big picture</strong>The three parts and how they connect.</a></li>
+        <li><a href="#journeys"><span>03</span><strong>Journeys</strong>Seven step-by-step walks through the system.</a></li>
+        <li><a href="#data"><span>04</span><strong>Data</strong>What is kept, where, and for how long.</a></li>
+        <li><a href="#safety"><span>05</span><strong>Safety nets</strong>What happens when something goes wrong.</a></li>
+        <li><a href="#selfhost"><span>06</span><strong>Self-hosting</strong>Running it on your own server.</a></li>
+        <li><a href="#why"><span>07</span><strong>Why it is built this way</strong>The main decisions and their reasons.</a></li>
+        <li><a href="#glossary"><span>08</span><strong>Glossary</strong>The technical words, in plain English.</a></li>
+      </ol>
+    </nav>
+  </div>
+</section>
+
+<!-- =========================================================== features -->
+<section class="scene" id="features">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <div class="kicker"><span class="num">01</span>Features</div>
+        <h2>What it does, and for whom.</h2>
+      </div>
+      <p>Four kinds of user meet the site: people browsing the portfolio, people chatting with SyncBot, the owner in the admin, and the system itself doing its chores in the background. The features below are grouped the same way.</p>
+    </div>
+
+    <div class="short"><b>In short</b><p>Visitors get a fast, good-looking portfolio that works on any phone or computer. They can ask an AI assistant anything about the work. The owner gets a private dashboard of visitor numbers and an editor for the content. Behind the scenes the system totals the numbers, tidies old data and keeps the video list fresh on its own.</p></div>
+
+    <figure class="glass diagram">
+      <div class="swipe">Swipe sideways to see the whole diagram →</div>
+<svg viewBox="0 0 1200 380" role="img" aria-labelledby="who-t who-d">
+  <title id="who-t">Who uses the site</title>
+  <desc id="who-d">Four kinds of user around the site: visitors who browse, visitors who chat with SyncBot, the owner who reads numbers and edits content, and the system that does background chores.</desc>
+  <rect class="box b-s" x="470" y="130" width="260" height="120" rx="16"/>
+  <text class="bt" x="600" y="172" text-anchor="middle">fzarnob.com</text>
+  <text class="bs" x="600" y="198" text-anchor="middle">one site, four kinds of use</text>
+  <text class="bm" x="600" y="222" text-anchor="middle">site · SyncBot · admin · chores</text>
+
+  <rect class="box b-n" x="30" y="20" width="300" height="110" rx="14"/>
+  <text class="bt" x="52" y="54">Visitors</text>
+  <text class="bs" x="52" y="80">read the portfolio, switch looks,</text>
+  <text class="bs" x="52" y="100">download the resume, get in touch</text>
+
+  <rect class="box b-a" x="30" y="250" width="300" height="110" rx="14"/>
+  <text class="bt" x="52" y="284">Curious visitors</text>
+  <text class="bs" x="52" y="310">ask SyncBot about the work, or</text>
+  <text class="bs" x="52" y="330">anything else, by text or voice</text>
+
+  <rect class="box b-g" x="870" y="20" width="300" height="110" rx="14"/>
+  <text class="bt" x="892" y="54">The owner</text>
+  <text class="bs" x="892" y="80">reads the visitor numbers and chats,</text>
+  <text class="bs" x="892" y="100">edits and publishes the content</text>
+
+  <rect class="box b-n" x="870" y="250" width="300" height="110" rx="14"/>
+  <text class="bt" x="892" y="284">The system itself</text>
+  <text class="bs" x="892" y="310">totals the numbers every 2 hours,</text>
+  <text class="bs" x="892" y="330">tidies old data, refreshes videos</text>
+
+  <path class="ar ar-s" d="M330,75 C400,75 400,160 468,160"/>
+  <path class="ar ar-a" d="M330,305 C400,305 400,220 468,220"/>
+  <path class="ar ar-g" d="M870,75 C800,75 800,160 732,160"/>
+  <path class="ar ar-n dash" d="M870,305 C800,305 800,220 732,220"/>
 </svg>
-<figcaption>Steps only read and append; the fold is the only part that rewrites summary rows, once per run.</figcaption>
-</figure>
-<ol class="steps">
-  <li><b>Start.</b> Every 120 minutes the scheduler starts a run over everything that arrived until 10 minutes ago, so most visits are complete when read. The admin's <b>Refresh now</b> starts one at once.</li>
-  <li><b>Steps.</b> Each step reads a few dozen batches in arrival order, groups actions by visit and messages by conversation, loads the visits' latest records, and applies 1.10's rules: pages, sections, reading depth, time, goals, funnel stage, channel. It writes one row of visit records, the changed conversations, and one row of counts (<code>step_sums</code>), together with the moved cursor.</li>
-  <li><b>Fold.</b> When the run's steps are done, the fold merges all step sums and writes each count once: per-day counts, unique-visitor counters, location rows. A count shared by 500 visits costs one write, not 500.</li>
-  <li><b>Month folding.</b> Two days after a day ends, its unique counters and location rows are added to the month's, so a year's overview reads a dozen month rows instead of 365 days.</li>
-</ol>
+      <figcaption>The four groups of features below follow this picture, top left to bottom right.</figcaption>
+    </figure>
 
-<h3>What is counted</h3>
-<table>
-  <thead><tr><th>Kind</th><th>Examples</th><th>Stored as</th></tr></thead>
-  <tbody>
-    <tr><td>Additive counts</td><td>visits, page views, sections, read-to-end, time on page, goals, funnel stages, channels, referrers, questions and topics, web-vital histograms, errors, outbound links, looks chosen, weekday × hour</td><td><code>stats_daily</code> (metric, day, dim, value)</td></tr>
-    <tr><td>Unique visitors</td><td>all, new, by channel, device, country, browser, system, screen, language</td><td><code>uniq</code>: exact sets up to 400 visitors, then HyperLogLog (about 1.6% error)</td></tr>
-    <tr><td>Location detail</td><td>region, city, postal code, coordinates, time zone, network and AS number</td><td><code>detail_daily</code>: one JSON row per group and day, counted as visits</td></tr>
-  </tbody>
-</table>
+    <!-- ===== For visitors -->
+    <div class="feature-block">
+      <div class="head"><h3>1 · For visitors: the portfolio</h3><span>frontend/src/site</span></div>
+      <p class="intro">The website itself. It loads fast, reads well on any screen, and every part of it can be used with a keyboard or with motion turned down.</p>
+      <div class="grid g3">
+        <div class="glass card">
+          <span class="tag tag-s">Pages</span>
+          <h3>Seven pages that tell one story</h3>
+          <p>Each page answers one question a visitor might have.</p>
+          <ul>
+            <li><b>Home</b>: who Farhan is, the focus areas, the career so far, selected work, the way of building, life beyond work (the hobbies, which the top bar's Hobbies link scrolls to), a SyncBot prompt and a contact form</li>
+            <li><b>Work</b>: every project, filterable by group (living tools, models and agents, products, client work, archive)</li>
+            <li><b>Case study</b> (one per project): the problem, the people, the approach, features, the AI used, architecture, the tools, problems solved, pictures and video</li>
+            <li><b>About</b>: career, education, research, certifications, toolbox</li>
+            <li><b>Gallery</b> (<code>/gallery</code>) and <b>Gaming</b> (<code>/gaming</code>): every artwork, and every video on the gaming channel, opened from Home's hobbies section</li>
+            <li><b>SyncBot</b>: the assistant in full screen; plus a friendly 404 page and redirects for old addresses</li>
+          </ul>
+          <p class="why"><b>Why it matters:</b> a recruiter or client finds what they need in one or two clicks.</p>
+        </div>
+        <div class="glass card">
+          <span class="tag tag-s">Particle shapes</span>
+          <h3>Thousands of dots that form pictures</h3>
+          <p>Dots drift together to form shapes that match the story: the FZ logo, a portrait, a chip, stairs for a career, the logos of projects. Scrolling turns and opens each shape.</p>
+          <ul>
+            <li><b>On computers</b>: one large shape of 7,200 dots sits behind the whole page and flows into the next shape as you scroll</li>
+            <li><b>On phones</b>: each section shows its shape in its own frame, like a picture on the page, with 3,000 dots</li>
+            <li>Drawn by a small engine of its own (about 25 KB), loaded after the words are already on screen</li>
+          </ul>
+          <p class="why"><b>Why it matters:</b> the site is memorable without slowing anything down; the diagram below shows the two layouts.</p>
+        </div>
+        <div class="glass card">
+          <span class="tag tag-s">Ten looks</span>
+          <h3>Same content, ten designs</h3>
+          <p>A switch changes the whole site's style: colours, fonts, background, the colour of the dots and small details.</p>
+          <ul>
+            <li>Three complete looks: <b>Dark</b> (the default), <b>Classic</b> (like a printed magazine) and <b>Retro</b> (like an old computer console)</li>
+            <li>Seven variations built on them: Blueprint, Neon, PCB, Anime, Bauhaus, Aurora, Brutal</li>
+            <li>Anime has its own painted landscape, where scrolling turns day into evening</li>
+            <li>Fonts are loaded before the switch, so nothing flickers</li>
+          </ul>
+          <p class="why"><b>Why it matters:</b> it shows design range, and lets visitors pick what is comfortable to read.</p>
+        </div>
+        <div class="glass card">
+          <span class="tag tag-s">Resume</span>
+          <h3>A PDF made on your own device</h3>
+          <p>The download button builds the resume right there in the browser from the same content the site shows, so it is never out of date.</p>
+          <ul>
+            <li>Laid out for the software companies use to read resumes: one column, real selectable text, standard section names, dates on every entry</li>
+            <li>It takes the accent colour of the current look; the page stays white for printing</li>
+          </ul>
+          <p class="why"><b>Why it matters:</b> one source of truth, and no server work to make a file.</p>
+        </div>
+        <div class="glass card">
+          <span class="tag tag-s">Hobbies</span>
+          <h3>Art and gaming</h3>
+          <ul>
+            <li>On Home, a section with a wall of artwork and the channel's most-watched clips; its buttons open two pages</li>
+            <li><b>Gallery</b>: every artwork in a masonry wall, filterable by medium, with a full-screen picture viewer</li>
+            <li><b>Gaming</b>: every video and short, newest or most watched, refreshed from YouTube every day</li>
+            <li>Both load as you scroll: pictures rise into place and fade in as they arrive, with nothing jumping around</li>
+          </ul>
+          <p class="why"><b>Why it matters:</b> it shows the person behind the work, and stays current without anyone touching it.</p>
+        </div>
+        <div class="glass card">
+          <span class="tag tag-s">Contact and comfort</span>
+          <h3>The small things, done properly</h3>
+          <ul>
+            <li>A contact form that quietly catches robots, limits floods, and alerts the owner straight away</li>
+            <li>Smooth scrolling, page transitions and text that reveals line by line</li>
+            <li>Layouts made for phones, a "reduced motion" mode that the device's own setting turns on, and clear focus outlines for keyboard users</li>
+            <li>If the content file cannot load, the site uses a copy built into itself, so a page is never empty</li>
+          </ul>
+          <p class="why"><b>Why it matters:</b> everyone can use it, on any device, and it fails gently.</p>
+        </div>
+      </div>
+      <figure class="glass diagram" style="margin-top:16px">
+        <div class="swipe">Swipe sideways to see the whole diagram →</div>
+<svg viewBox="0 0 1200 410" role="img" aria-labelledby="dev-t dev-d">
+  <title id="dev-t">Particle shapes on a computer and on a phone</title>
+  <desc id="dev-d">On a computer one big shape sits behind the whole page. On a phone each section shows its own shape in a frame, and only the frame on screen is drawn.</desc>
+  <rect class="box b-n" x="40" y="30" width="560" height="290" rx="14"/>
+  <rect class="bar" x="290" y="320" width="60" height="22"/>
+  <rect class="bar" x="240" y="342" width="160" height="6" rx="3"/>
+  <rect class="bar-2" x="80" y="90" width="210" height="16" rx="8"/>
+  <rect class="bar" x="80" y="124" width="240" height="8" rx="4"/>
+  <rect class="bar" x="80" y="142" width="210" height="8" rx="4"/>
+  <rect class="bar" x="80" y="160" width="228" height="8" rx="4"/>
+  <rect x="80" y="196" width="112" height="28" rx="14" fill="none" stroke="#00d3b4" stroke-width="1.3"/>
+  <circle class="dots dots-s" cx="452" cy="176" r="104"/>
+  <circle class="dots dots-a" cx="452" cy="176" r="64"/>
+  <circle class="dots dots-s" cx="452" cy="176" r="28"/>
+  <text class="bt" x="40" y="380">On a computer</text>
+  <text class="bs" x="40" y="400">One big shape of 7,200 dots behind the whole page, changing as you scroll.</text>
 
-<h2 id="admin">6. Flow 4: the admin reads</h2>
-<table>
-  <thead><tr><th>Page</th><th>Reads</th><th>Cost</th></tr></thead>
-  <tbody>
-    <tr><td>Overview</td><td>One batch of queries over the period's days (or months): counts, unique counters, location rows; recent visits from the newest visit records.</td><td>Cached until the next fold or hour: repeat opens are almost free.</td></tr>
-    <tr><td>Conversations</td><td>Stored conversations, plus raw batches flagged as carrying assistant messages since the last run.</td><td>A conversation appears the moment it happens, marked "new".</td></tr>
-    <tr><td>A visit</td><td>Its newest record, then only its own raw batches by reference.</td><td>A few rows.</td></tr>
-    <tr><td>Content</td><td>The saved copy and its earlier versions.</td><td>One row.</td></tr>
-    <tr><td>Messages and upkeep</td><td>Messages; each database's size; months kept and backed up.</td><td>One query per database.</td></tr>
-  </tbody>
-</table>
+  <rect class="box b-n" x="700" y="18" width="200" height="374" rx="26"/>
+  <rect class="bar-2" x="722" y="44" width="120" height="10" rx="5"/>
+  <rect class="bar" x="722" y="62" width="150" height="6" rx="3"/>
+  <rect class="box b-s" x="722" y="82" width="156" height="124" rx="14"/>
+  <circle class="dots dots-s" cx="800" cy="144" r="44"/>
+  <circle class="dots dots-a" cx="800" cy="144" r="22"/>
+  <rect class="bar-2" x="722" y="224" width="110" height="10" rx="5"/>
+  <rect class="bar" x="722" y="242" width="150" height="6" rx="3"/>
+  <rect class="box b-n" x="722" y="262" width="156" height="110" rx="14" style="stroke-dasharray:4 4"/>
+  <rect x="772" y="289" width="56" height="56" rx="6" fill="none" stroke="#9ba8ba" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 12" opacity=".6"/>
 
-<h2 id="publish">7. Flow 5: publishing content</h2>
-<figure>
-<svg viewBox="0 0 1200 210" role="img" aria-labelledby="pub-title">
-  <title id="pub-title">Publishing: admin save, Sync live, git commit, build, static file, site and assistant</title>
-  <defs><marker id="arrow3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
-  <rect class="box b-plain" x="20" y="50" width="160" height="90"/><text class="t" x="36" y="78">Admin saves</text><text class="s" x="36" y="100">kept with earlier</text><text class="s" x="36" y="118">versions</text>
-  <rect class="box b-app" x="220" y="50" width="160" height="90"/><text class="t" x="236" y="78">Sync live</text><text class="s" x="236" y="100">button shows while</text><text class="s" x="236" y="118">changes are unpublished</text>
-  <rect class="box b-ext" x="420" y="50" width="170" height="90"/><text class="t" x="436" y="78">Git commit</text><text class="s" x="436" y="100">version_1.11/data/</text><text class="s" x="436" y="118">portfolio.json</text>
-  <rect class="box b-static" x="630" y="50" width="170" height="90"/><text class="t" x="646" y="78">Build and deploy</text><text class="s" x="646" y="100">triggered by the push</text><text class="s" x="646" y="118">about 1 minute</text>
-  <rect class="box b-static" x="840" y="50" width="160" height="90"/><text class="t" x="856" y="78">Static file</text><text class="s" x="856" y="100">served like the</text><text class="s" x="856" y="118">rest of the site</text>
-  <rect class="box b-ext" x="1040" y="20" width="140" height="64"/><text class="t" x="1056" y="46">Site</text><text class="s" x="1056" y="66">next page load</text>
-  <rect class="box b-ext" x="1040" y="106" width="140" height="64"/><text class="t" x="1056" y="132">Assistant</text><text class="s" x="1056" y="152">within 5 minutes</text>
-  <path class="a" marker-end="url(#arrow3)" d="M180,95 L218,95"/>
-  <path class="a" marker-end="url(#arrow3)" d="M380,95 L418,95"/>
-  <path class="a" marker-end="url(#arrow3)" d="M590,95 L628,95"/>
-  <path class="a" marker-end="url(#arrow3)" d="M800,95 L838,95"/>
-  <path class="a" marker-end="url(#arrow3)" d="M1000,85 L1038,55"/>
-  <path class="a" marker-end="url(#arrow3)" d="M1000,105 L1038,135"/>
-  <text class="s" x="20" y="190">The gaming list follows the same path from the daily YouTube refresh: published when a video is added or removed, weekly for view counts, or at once from the admin.</text>
+  <text class="bt" x="940" y="92">On a phone</text>
+  <text class="bs" x="940" y="120">Each section shows its shape inside</text>
+  <text class="bs" x="940" y="140">its own frame, like a picture.</text>
+  <text class="bs" x="940" y="172">Only the frame on screen is drawn</text>
+  <text class="bs" x="940" y="192">(teal); the others show a still</text>
+  <text class="bs" x="940" y="212">image until you reach them (grey).</text>
+  <text class="bs" x="940" y="244">3,000 dots instead of 7,200, and</text>
+  <text class="bs" x="940" y="264">drawing pauses when nothing moves,</text>
+  <text class="bs" x="940" y="284">so slow phones stay smooth.</text>
 </svg>
-<figcaption>Content is edited in the admin but served as a static file, so reading it never runs application code.</figcaption>
-</figure>
-<p>Saving keeps the change in the database without touching the live site. The side bar shows <b>Sync live</b> while the saved content differs from what was last published; this state is stored in the database, so it survives signing out. Pressing it commits the file with a narrowly scoped repository token. The build, triggered by pushes that touch <code>version_1.11/</code>, rebuilds the front end and deploys it. Every content change is a commit, so its history and any rollback come from git.</p>
+        <figcaption>The same shapes on both: computers get the big stage, phones get framed pictures sized for a small screen. Tested on a phone slowed down six times, each frame takes about half the time the old engine needed.</figcaption>
+      </figure>
+    </div>
 
-<h2 id="messages">8. Flow 6: messages and the assistant</h2>
-<ul>
-  <li><b>Contact form:</b> a hidden honeypot field turns bots away; an address check and a per-network limit (5 an hour) stop abuse. The message is stored, counted in the summaries and sent to a chat webhook, at most 10 notifications an hour, then one summary note. Failed notifications are retried every 10 minutes.</li>
-  <li><b>Assistant:</b> a separate service with its own limits. The site's tracking batches carry its questions and answers, which become the admin's conversations. It reads the static portfolio file and falls back to its bundled copy if the site can't be reached.</li>
-</ul>
+    <!-- ===== SyncBot -->
+    <div class="feature-block">
+      <div class="head"><h3>2 · For curious visitors: SyncBot</h3><span>frontend/src/site/agent · syncbot-worker</span></div>
+      <p class="intro">SyncBot is the site's own AI assistant. It knows the portfolio by heart, can look things up on the web, and answers in a chat window. It runs on free allowances from several AI providers, so it costs nothing to run, and it shares those allowances fairly between visitors.</p>
+      <figure class="glass diagram">
+        <div class="swipe">Swipe sideways to see the whole diagram →</div>
+<svg viewBox="0 0 1200 330" role="img" aria-labelledby="bot3-t bot3-d">
+  <title id="bot3-t">The three sizes of SyncBot</title>
+  <desc id="bot3-d">Closed it is a small mark in the corner; open it is a chat panel; expanded it fills the screen with past conversations down the side.</desc>
+  <circle class="box b-a" cx="120" cy="140" r="38"/>
+  <circle cx="120" cy="140" r="12" fill="#fd2155" opacity=".7"/>
+  <text class="bt" x="120" y="290" text-anchor="middle">Closed</text>
+  <text class="bs" x="120" y="312" text-anchor="middle">a small mark in the corner</text>
+  <path class="ar ar-a" d="M172,140 L262,140"/>
 
-<h2 id="storage">9. Where the data lives</h2>
-<table>
-  <thead><tr><th>Database</th><th>Holds</th><th>Grows with</th></tr></thead>
-  <tbody>
-    <tr><td>Summaries</td><td><code>stats_daily</code>, <code>uniq</code>, <code>detail_daily</code>, <code>step_sums</code>, <code>visitors</code> (imported history only), <code>rollup_state</code>, <code>archive_tables</code>, <code>archive_dbs</code>, <code>jobs</code>, <code>login_attempts</code></td><td>Days, not visits: a few MB a year</td></tr>
-    <tr><td>Archive 1 (home)</td><td><code>messages</code>, <code>content</code>, <code>content_history</code>, <code>chats</code>, and month tables like the other archives</td><td>Messages and conversations; keeps room reserved for them</td></tr>
-    <tr><td>Archives 2 … 9</td><td><code>b_YYYYMM</code> raw batches, <code>v_YYYYMM</code> visit records</td><td>About 1.4 KB per visit</td></tr>
-  </tbody>
-</table>
-<p>A month's tables live in the first archive with room. When an archive reaches its size limit, the month continues in the next one as part 2; <code>archive_tables</code> records where each part lives. When all archives together reach 90%, the oldest month is dropped (a <code>DROP TABLE</code>, which costs no row writes), a backed-up month first. Summary counts are never dropped. <code>npm run backup</code> downloads every month as JSON lines and restorable SQL and marks finished months as backed up.</p>
+  <rect class="box b-n" x="280" y="30" width="260" height="226" rx="16"/>
+  <rect class="bar" x="280" y="64" width="260" height="1"/>
+  <text class="bm" x="298" y="54">SyncBot</text>
+  <rect x="380" y="80" width="140" height="24" rx="12" fill="rgba(253,33,85,.18)"/>
+  <rect x="298" y="114" width="200" height="44" rx="12" fill="rgba(233,237,243,.08)"/>
+  <rect x="298" y="168" width="104" height="20" rx="10" fill="none" stroke="#00d3b4"/>
+  <rect x="410" y="168" width="104" height="20" rx="10" fill="none" stroke="#00d3b4"/>
+  <rect x="298" y="210" width="222" height="28" rx="14" fill="none" stroke="rgba(232,238,246,.22)"/>
+  <text class="bt" x="410" y="290" text-anchor="middle">Open</text>
+  <text class="bs" x="410" y="312" text-anchor="middle">a chat panel over the page</text>
+  <path class="ar ar-a" d="M560,140 L642,140"/>
 
-<h2 id="reliability">10. Correctness and failure handling</h2>
-<table>
-  <thead><tr><th>Risk</th><th>How it is handled</th></tr></thead>
-  <tbody>
-    <tr><td>Counting a batch twice</td><td>Each step and fold commits in one transaction whose first statement moves the cursor only if it is still where it began; a CHECK constraint fails the whole transaction otherwise.</td></tr>
-    <tr><td>A step that wrote archive rows but failed to commit</td><td>Archive rows carry the step number; rows above the committed number are ignored.</td></tr>
-    <tr><td>A step that runs out of time or crashes</td><td>Steps are sized in bytes; the next step notices the failed attempt and reads half as much; a single batch that fails four times is skipped and counted.</td></tr>
-    <tr><td>Too many writes in a day</td><td>The summaries have a daily write budget; the rest stays free for incoming batches and messages. A backlog waits for the next day.</td></tr>
-    <tr><td>An action sent twice</td><td>Each visit keeps a ring of recent action hashes and counts an action once.</td></tr>
-    <tr><td>The application service is down</td><td>Pages and content are static and keep loading; tracking waits in the browser; only the contact form shows an error.</td></tr>
-    <tr><td>An archive filling up</td><td>The month moves to the next archive; old months are dropped when everything nears full, backed-up ones first.</td></tr>
-  </tbody>
-</table>
-<p>Validation: rebuilding three years of 1.10 test data (124,000 visits) matched 1.10's own summaries within 0.16% on every metric, with visits, visitors and conversations equal or within one. The 1.10 production data matched within 1%.</p>
+  <rect class="box b-n" x="660" y="20" width="520" height="246" rx="16"/>
+  <rect x="661" y="21" width="150" height="244" rx="15" fill="rgba(233,237,243,.035)"/>
+  <rect class="bar-2" x="678" y="44" width="96" height="10" rx="5"/>
+  <rect class="bar" x="678" y="74" width="112" height="8" rx="4"/>
+  <rect class="bar" x="678" y="96" width="96" height="8" rx="4"/>
+  <rect class="bar" x="678" y="118" width="104" height="8" rx="4"/>
+  <rect class="bar" x="678" y="140" width="88" height="8" rx="4"/>
+  <rect x="980" y="46" width="176" height="26" rx="13" fill="rgba(253,33,85,.18)"/>
+  <rect x="836" y="86" width="290" height="70" rx="14" fill="rgba(233,237,243,.08)"/>
+  <rect x="836" y="168" width="120" height="22" rx="11" fill="none" stroke="#00d3b4"/>
+  <rect x="966" y="168" width="120" height="22" rx="11" fill="none" stroke="#00d3b4"/>
+  <rect x="836" y="218" width="320" height="30" rx="15" fill="none" stroke="rgba(232,238,246,.22)"/>
+  <text class="bt" x="920" y="290" text-anchor="middle">Expanded</text>
+  <text class="bs" x="920" y="312" text-anchor="middle">full screen, with past conversations down the side</text>
+</svg>
+        <figcaption>Every answer ends with two suggested follow-up questions (the teal outlines): one about the work, one just for curiosity.</figcaption>
+      </figure>
+      <div class="grid g3">
+        <div class="glass card">
+          <span class="tag tag-a">Chat</span>
+          <h3>Answers that appear as they are written</h3>
+          <ul>
+            <li>Words stream in as the AI writes them, instead of after a long wait</li>
+            <li>Lists, links, code, email addresses and phone numbers become real, tappable items</li>
+            <li>Maths is shown properly; the maths library is only downloaded when an answer contains maths</li>
+          </ul>
+          <p class="why"><b>Why it matters:</b> it feels quick and natural, like chatting with a person.</p>
+        </div>
+        <div class="glass card">
+          <span class="tag tag-a">Choosing an AI</span>
+          <h3>Picks the best free model for each question</h3>
+          <ul>
+            <li>Several providers each give a free daily allowance. <b>Auto</b> (the default) sends each question to the model with the most room left that day, favouring better ones slightly</li>
+            <li>A visitor can pick a model themselves; the others stand behind it in case it fails</li>
+            <li>A model that refuses is rested for a while, so nobody waits on a request that will fail</li>
+          </ul>
+          <p class="why"><b>Why it matters:</b> SyncBot keeps answering all day at no cost.</p>
+        </div>
+        <div class="glass card">
+          <span class="tag tag-a">Knowledge</span>
+          <h3>Knows the portfolio, and can search the web</h3>
+          <ul>
+            <li>It reads the same content file as the site, so it always knows the latest projects and roles</li>
+            <li>Simple questions (contact details, years of experience, "who are you?") are answered instantly without asking an AI at all</li>
+            <li>When a question needs fresh facts it searches the web and shows its sources as small links</li>
+          </ul>
+          <p class="why"><b>Why it matters:</b> answers are accurate, current and checkable.</p>
+        </div>
+        <div class="glass card">
+          <span class="tag tag-a">Fair use</span>
+          <h3>Limits that are fair and can't be cheated</h3>
+          <ul>
+            <li>20 questions a day per visitor, 5 of them with web search; a share per network; a ceiling per hour for the whole site</li>
+            <li>An invisible human check gives each device a signed pass before it can ask</li>
+            <li>All counts are kept in one shared ledger, so restarting anything never hands out a fresh allowance</li>
+          </ul>
+          <p class="why"><b>Why it matters:</b> one person or robot can't use up the free allowance for everyone else.</p>
+        </div>
+        <div class="glass card">
+          <span class="tag tag-a">Voice</span>
+          <h3>Speak and listen</h3>
+          <ul>
+            <li>Ask by voice, using the browser's own speech recognition; the site says honestly that the browser's maker hears the audio</li>
+            <li>Have answers read aloud by the browser's own voice</li>
+          </ul>
+          <p class="why"><b>Why it matters:</b> easier on a phone, and for people who prefer listening.</p>
+        </div>
+        <div class="glass card">
+          <span class="tag tag-a">Open about limits</span>
+          <h3>Always shows what is left</h3>
+          <ul>
+            <li>Every answer carries the live numbers: questions left today, each model's remaining answers, and when they reset</li>
+            <li>A health check reports whether SyncBot is available and how fresh its knowledge is</li>
+          </ul>
+          <p class="why"><b>Why it matters:</b> no surprises when a limit is reached.</p>
+        </div>
+      </div>
+    </div>
 
-<h2 id="selfhost">11. Running it on a VM or your own machine</h2>
-<p>Nothing in the design depends on a particular provider. Every component maps onto ordinary pieces of a single server:</p>
-<table>
-  <thead><tr><th>Component</th><th>On a VM or self-hosted machine</th></tr></thead>
-  <tbody>
-    <tr><td>Static files</td><td>Nginx or Caddy serving <code>frontend/dist</code>, with long cache headers on hashed files; optionally any CDN in front.</td></tr>
-    <tr><td>Application service</td><td>One Node.js process (or a few behind the web server) running the same request handlers: <code>/api/*</code> and <code>/admin/</code> are proxied to it.</td></tr>
-    <tr><td>Databases</td><td>SQLite files on local disk: one for the summaries, up to nine archive files. No database server to run.</td></tr>
-    <tr><td>Scheduler</td><td>A cron entry (or a timer in the process) calling the minute job.</td></tr>
-    <tr><td>Publishing</td><td>A git hook or CI job that rebuilds the front end and copies <code>dist/</code> into the web root after a push.</td></tr>
-    <tr><td>Backups</td><td>The same backup script, or simply copying the SQLite files; finished months never change, so they back up once.</td></tr>
-  </tbody>
-</table>
-<h3>What a small machine can handle</h3>
-<ul>
-  <li><b>Page loads</b> are static files: a single small VM serves thousands per second from memory, and a CDN makes them free of the server entirely.</li>
-  <li><b>Tracking</b> is one compressed INSERT per batch, about 1.1 per visit, with 1–3 ms of CPU. SQLite in WAL mode handles thousands of such inserts a second on one disk, which is several million visits a day, far beyond the site's needs.</li>
-  <li><b>Summaries</b> run in the background every two hours and never compete with visitors: a run is a sequence of short steps, and the fold writes each count once.</li>
-  <li><b>The admin</b> reads a few hundred small summary rows, cached between runs, instead of scanning raw events.</li>
-  <li><b>Memory</b> stays small: the service keeps no per-visitor state between requests, and the summaries database is only a few MB.</li>
-  <li><b>Disk</b> grows at about 1.4 KB per visit in the archive, a few MB a year in the summaries; old months can be moved off the machine and dropped without touching the counts.</li>
-</ul>
-<div class="note">A 1 vCPU, 1 GB VM running Caddy, one Node.js process and SQLite would be limited by disk space long before CPU or memory, and the archive's month-by-month design makes moving old data off the machine a one-line operation.</div>
+    <!-- ===== Owner -->
+    <div class="feature-block">
+      <div class="head"><h3>3 · For the owner: analytics and the admin</h3><span>frontend/src/site/track.ts · worker/src/admin</span></div>
+      <p class="intro">The site counts its own visitors. Nothing is sent to an outside analytics company. The owner reads the results, the SyncBot chats and the contact messages in a private admin area at <code>/admin/</code>, and edits the site's content there too.</p>
+      <div class="grid g3">
+        <div class="glass card">
+          <span class="tag tag-g">Recorded</span>
+          <h3>What visitors do</h3>
+          <ul>
+            <li>Pages opened, sections seen, how far down they scrolled and for how long</li>
+            <li>Clicks on buttons, projects, links, social profiles, the resume, art and videos</li>
+            <li>SyncBot questions and answers, the looks chosen, filters used, forms sent</li>
+          </ul>
+        </div>
+        <div class="glass card">
+          <span class="tag tag-g">Measured</span>
+          <h3>How fast the site feels</h3>
+          <ul>
+            <li>The standard speed scores browsers report (Core Web Vitals: how fast the page appears, how steady it is, how quickly it reacts)</li>
+            <li>Errors visitors run into (at most five per page)</li>
+            <li>Links followed to other websites</li>
+          </ul>
+        </div>
+        <div class="glass card">
+          <span class="tag tag-g">Worked out</span>
+          <h3>What the numbers mean</h3>
+          <ul>
+            <li>Visits (30 quiet minutes end one), where people entered and left, the path they took, and how far they got towards getting in touch</li>
+            <li>New and returning visitors; where they came from (search, social, direct)</li>
+            <li>Country, region and city, device, browser, screen and language</li>
+          </ul>
+        </div>
+      </div>
+      <div class="grid g4" style="margin-top:16px">
+        <div class="glass card">
+          <span class="tag tag-n">Overview</span>
+          <h3>The dashboard</h3>
+          <p>Visitors per day or hour, the most-read pages and case studies, goals reached, where visitors came from and were, devices, the busiest times, site speed, errors, the looks people chose, SyncBot topics, and recent visits.</p>
+        </div>
+        <div class="glass card">
+          <span class="tag tag-n">Conversations</span>
+          <h3>Every SyncBot chat</h3>
+          <p>Each chat in full, with where and on what device it happened, which model answered and how it went. New chats appear at once, marked "new". Any visit can be opened as a timeline of what the visitor did.</p>
+        </div>
+        <div class="glass card">
+          <span class="tag tag-n">Content</span>
+          <h3>Edit and publish</h3>
+          <p>Edit any part of the site's content, with checks before saving and the last 30 versions kept. <b>Sync live</b> puts saved changes on the website; <b>Refresh gaming</b> reloads the video list.</p>
+        </div>
+        <div class="glass card">
+          <span class="tag tag-n">Messages and upkeep</span>
+          <h3>Inbox and health</h3>
+          <p>Contact messages with an archive, a test alert, <b>Refresh now</b> to total the numbers immediately, and how full each database is, which months are kept and which are backed up.</p>
+        </div>
+      </div>
+      <div class="note"><b>Kept private:</b> there is one account. Signing in gives a signed cookie that ends after an hour of inactivity; every form carries a secret token so other websites can't submit it; and five wrong passwords from one network lock sign-in for five minutes.</div>
+    </div>
 
-<h2 id="efficiency">12. Why it is efficient</h2>
-<table>
-  <thead><tr><th>Principle</th><th>Effect</th></tr></thead>
-  <tbody>
-    <tr><td>Serve everything that can be static as static</td><td>Pages and content cost nothing to serve and cannot be slowed by the application.</td></tr>
-    <tr><td>Do almost nothing on the visitor's request</td><td>Tracking is one write and a few ms of CPU; all interpretation happens later, in bulk.</td></tr>
-    <tr><td>Batch on the client</td><td>About one request per visit instead of one per action.</td></tr>
-    <tr><td>Aggregate before writing</td><td>Steps keep counts in memory; the fold writes each count once per run, so cost per visit falls as traffic rises.</td></tr>
-    <tr><td>Compact structures for uniques</td><td>Small sets that become HyperLogLog sketches count unique visitors over any period without a row per visitor per day.</td></tr>
-    <tr><td>Partition by month</td><td>Old data is dropped or archived with <code>DROP TABLE</code>; queries touch only the months they need.</td></tr>
-    <tr><td>Read summaries, not events</td><td>Admin pages stay fast however much history there is: a year reads a dozen month rows.</td></tr>
-    <tr><td>Keep raw data</td><td>Summaries can always be rebuilt from the archive, so a rule change or a bug fix never loses history.</td></tr>
-  </tbody>
-</table>
+    <!-- ===== Behind the scenes -->
+    <div class="feature-block">
+      <div class="head"><h3>4 · Behind the scenes: chores the system does itself</h3><span>worker/src/jobs.ts</span></div>
+      <p class="intro">A small timer wakes the back office once a minute. Each time, it checks whether any of these chores is due. Nobody has to press anything.</p>
+      <div class="grid g4">
+        <div class="glass card"><span class="tag tag-n">Every 2 hours</span><h3>Total the numbers</h3><p>Turns the raw records of recent visits into the daily counts the dashboard shows.</p></div>
+        <div class="glass card"><span class="tag tag-n">Every day</span><h3>Refresh the videos</h3><p>Reads the YouTube channel and publishes a new list when videos are added or removed, or weekly for new view counts.</p></div>
+        <div class="glass card"><span class="tag tag-n">Every 10 minutes</span><h3>Retry alerts</h3><p>Sends again any contact-message alert that failed to go out.</p></div>
+        <div class="glass card"><span class="tag tag-n">As needed</span><h3>Tidy storage</h3><p>Merges finished days into months, and makes room by removing the oldest raw month when storage is nearly full. Totals are always kept.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
 
-<h2 id="why">13. Design decisions</h2>
-<table>
-  <thead><tr><th>Decision</th><th>Alternative</th><th>Why this one</th></tr></thead>
-  <tbody>
-    <tr><td>One compressed row per tracking batch</td><td>One database row per event</td><td>Tens of writes per visit become one; the visitor's request stays trivial.</td></tr>
-    <tr><td>Summaries separate from raw data</td><td>Query raw events for every report</td><td>Reports read hundreds of rows instead of millions; raw data stays for rebuilds and backups.</td></tr>
-    <tr><td>Steps plus a fold</td><td>Write summaries per event or per step</td><td>Each step stays short; each count is written once per run.</td></tr>
-    <tr><td>Sketches for unique visitors</td><td>A row per visitor per day</td><td>Exact while small, about 1.6% error when large, constant size.</td></tr>
-    <tr><td>Location detail as one row per group and day</td><td>A counter per city, postal code and coordinate</td><td>Thousands of values cost six rows a day.</td></tr>
-    <tr><td>SQLite files split by role and month</td><td>One large database server</td><td>No server to run, cheap backups, old months removable without locks or rewrites.</td></tr>
-    <tr><td>Content published through git</td><td>Content served by the application from the database</td><td>Content loads even when the application is down; every change is versioned.</td></tr>
-    <tr><td>Client says when it first saw a visitor</td><td>A visitor table looked up on every visit</td><td>New and returning visitors with no lookups or writes.</td></tr>
-  </tbody>
-</table>
+<!-- ======================================================= big picture -->
+<section class="scene" id="picture">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <div class="kicker"><span class="num">02</span>The big picture</div>
+        <h2>Three parts, one rule: ready-made first.</h2>
+      </div>
+      <p>Most of what a visitor sees is prepared in advance. A program runs only when something has to be saved (a visit record, a message, an edit) or when SyncBot has to think.</p>
+    </div>
+
+    <div class="short"><b>In short</b><p>The site has three parts. The <b>shop window</b> is a set of ready-made files: every page and all the content. The <b>back office</b> is one small program that saves visit records and messages and runs the admin. <b>SyncBot</b> is a separate program that answers questions with the help of AI providers. Everything that must be remembered is kept in small SQLite database files.</p></div>
+
+    <figure class="glass diagram">
+      <div class="swipe">Swipe sideways to see the whole diagram →</div>
+<svg viewBox="0 0 1200 440" role="img" aria-labelledby="big-t big-d">
+  <title id="big-t">The three parts of the system</title>
+  <desc id="big-d">Visitors get pages from the shop window of ready-made files, send visit records to the back office, and ask SyncBot questions. The owner uses the back office. The back office keeps data in storage and publishes content through git, which rebuilds the shop window. SyncBot uses AI models and web search.</desc>
+  <rect class="box b-n" x="30" y="50" width="220" height="100" rx="14"/>
+  <text class="bt" x="50" y="84">Visitor</text>
+  <text class="bs" x="50" y="108">a browser on any phone</text>
+  <text class="bs" x="50" y="126">or computer</text>
+
+  <rect class="box b-n" x="30" y="290" width="220" height="100" rx="14"/>
+  <text class="bt" x="50" y="324">Owner</text>
+  <text class="bs" x="50" y="348">the admin pages,</text>
+  <text class="bs" x="50" y="366">after signing in</text>
+
+  <rect class="box b-n" x="360" y="30" width="320" height="110" rx="14"/>
+  <text class="bt" x="382" y="62">1 · The shop window</text>
+  <text class="bs" x="382" y="88">Ready-made files: every page, picture</text>
+  <text class="bs" x="382" y="106">and the content. Nothing has to run</text>
+  <text class="bs" x="382" y="124">to show them.</text>
+
+  <rect class="box b-s" x="360" y="170" width="320" height="110" rx="14"/>
+  <text class="bt" x="382" y="202">2 · The back office</text>
+  <text class="bs" x="382" y="228">One small program: saves visit records</text>
+  <text class="bs" x="382" y="246">and messages, runs the admin and the</text>
+  <text class="bs" x="382" y="264">chores.</text>
+
+  <rect class="box b-a" x="360" y="310" width="320" height="110" rx="14"/>
+  <text class="bt" x="382" y="342">3 · SyncBot</text>
+  <text class="bs" x="382" y="368">A separate program that answers</text>
+  <text class="bs" x="382" y="386">questions about the work, with AI.</text>
+
+  <rect class="box b-n" x="790" y="30" width="380" height="110" rx="14"/>
+  <text class="bt" x="812" y="62">Git repository</text>
+  <text class="bs" x="812" y="88">The history of every change. A new change</text>
+  <text class="bs" x="812" y="106">automatically rebuilds the shop window.</text>
+
+  <rect class="box b-g" x="790" y="170" width="380" height="110" rx="14"/>
+  <text class="bt" x="812" y="202">Storage</text>
+  <text class="bs" x="812" y="228">SQLite database files: the numbers, the raw</text>
+  <text class="bs" x="812" y="246">visit records, messages, chats and saved</text>
+  <text class="bs" x="812" y="264">content.</text>
+
+  <rect class="box b-a" x="790" y="310" width="380" height="110" rx="14"/>
+  <text class="bt" x="812" y="342">AI models and web search</text>
+  <text class="bs" x="812" y="368">Free daily allowances from several AI</text>
+  <text class="bs" x="812" y="386">providers, plus search engines.</text>
+
+  <path class="ar ar-n" d="M250,85 L358,85"/>
+  <path class="ar ar-s" d="M250,125 C305,125 305,210 358,210"/>
+  <path class="ar ar-a" d="M250,140 C320,140 300,345 358,345"/>
+  <path class="ar ar-s" d="M250,330 C305,330 305,250 358,250"/>
+  <path class="ar ar-g" d="M680,225 L788,225"/>
+  <path class="ar ar-n dash" d="M680,190 C735,190 735,110 788,110"/>
+  <path class="ar ar-n dash" d="M790,60 L682,60"/>
+  <path class="ar ar-a" d="M680,365 L788,365"/>
+</svg>
+      <figcaption>Solid arrows happen on every use; dashed arrows happen only when the owner publishes a change. The shop window keeps working even if the back office is switched off.</figcaption>
+    </figure>
+
+    <div class="analogy"><b>Think of it like a shop.</b> The shop window is dressed in advance, so passers-by can look without anyone serving them. That's the ready-made pages. A clerk in the back office writes down what happens and keeps the books. And a guide at the door answers questions, phoning experts (the AI providers) when needed. The window stays lit even when the back office is closed.</div>
+
+    <div class="grid g3" style="margin-top:20px">
+      <div class="glass card">
+        <span class="tag tag-n">frontend/</span>
+        <h3>The shop window: the site</h3>
+        <p>A React app turned into plain files by a build step: the pages, the particle engine, the ten looks, the SyncBot window, the visit recorder and the resume maker. It reads all its words and pictures from two content files.</p>
+      </div>
+      <div class="glass card">
+        <span class="tag tag-s">worker/</span>
+        <h3>The back office: one small service</h3>
+        <p>It keeps nothing in memory between requests; everything lives in the databases. It answers four addresses: <code>/api/collect</code> for visit records, <code>/api/message</code> for the contact form, <code>/admin/</code>, and a timer every minute for the chores.</p>
+      </div>
+      <div class="glass card">
+        <span class="tag tag-a">syncbot-worker/</span>
+        <h3>The guide: SyncBot</h3>
+        <p>A separate service in front of several free AI allowances, with web search, visitor passes and a shared ledger of every limit. It streams answers to the page and learns the profile from the published content file.</p>
+      </div>
+    </div>
+
+    <h4 style="margin-top:56px">The same picture, in full detail</h4>
+    <figure class="glass diagram">
+      <div class="swipe">Swipe sideways to see the whole diagram →</div>
+<svg viewBox="0 0 1200 690" role="img" aria-labelledby="arch-t arch-d">
+  <title id="arch-t">System architecture in detail</title>
+  <desc id="arch-d">Visitors and the admin reach a web server. Static files are served directly. The application service handles analytics, the contact form, the admin and scheduled jobs, and reads and writes a summaries database and nine archive databases. It commits content to the git repository, from which a build publishes new static files. SyncBot reads the static portfolio file and calls model providers and web search. The service calls a chat webhook and the YouTube API.</desc>
+
+  <rect class="zone" x="10" y="20" width="200" height="650" rx="18"/>
+  <text class="zt" x="30" y="48">Browsers</text>
+  <rect class="zone" x="240" y="20" width="630" height="650" rx="18"/>
+  <text class="zt" x="260" y="48">The server</text>
+  <rect class="zone" x="900" y="20" width="290" height="650" rx="18"/>
+  <text class="zt" x="920" y="48">Outside services</text>
+
+  <rect class="box b-n" x="30" y="80" width="160" height="128" rx="14"/>
+  <text class="bt" x="46" y="108">Visitor</text>
+  <text class="bs" x="46" y="132">React site</text>
+  <text class="bs" x="46" y="150">visit recorder</text>
+  <text class="bs" x="46" y="168">SyncBot window</text>
+  <text class="bm" x="46" y="192">localStorage</text>
+
+  <rect class="box b-n" x="30" y="500" width="160" height="84" rx="14"/>
+  <text class="bt" x="46" y="528">Owner</text>
+  <text class="bs" x="46" y="550">/admin/ in a browser</text>
+  <text class="bm" x="46" y="570">signed cookie</text>
+
+  <rect class="box b-n" x="270" y="80" width="280" height="128" rx="14"/>
+  <text class="bt" x="288" y="108">Static files</text>
+  <text class="bs" x="288" y="132">HTML, JS, CSS, images, resume</text>
+  <text class="bm" x="288" y="156">/data/portfolio.json</text>
+  <text class="bm" x="288" y="174">/data/gaming_videos.json</text>
+  <text class="bs" x="288" y="196">web server or CDN</text>
+
+  <rect class="box b-s" x="270" y="250" width="280" height="226" rx="14"/>
+  <text class="bt" x="288" y="278">Application service</text>
+  <text class="bm" x="288" y="302">POST /api/collect</text>
+  <text class="bm" x="288" y="320">POST /api/message</text>
+  <text class="bm" x="288" y="338">/admin/</text>
+  <text class="bs" x="288" y="364">Minute job:</text>
+  <text class="bs" x="300" y="382">summary steps and fold</text>
+  <text class="bs" x="300" y="400">month folding · archive upkeep</text>
+  <text class="bs" x="300" y="418">notification retries · YouTube</text>
+  <text class="bs" x="288" y="448">keeps no state of its own</text>
+
+  <rect class="box b-g" x="600" y="250" width="250" height="100" rx="14"/>
+  <text class="bt" x="618" y="278">Summaries</text>
+  <text class="bs" x="618" y="300">daily counts, unique counters,</text>
+  <text class="bs" x="618" y="318">location detail, job state</text>
+  <text class="bm" x="618" y="338">a few MB a year</text>
+
+  <rect class="box b-g" x="600" y="370" width="250" height="106" rx="14"/>
+  <text class="bt" x="618" y="398">Archive 1 · home</text>
+  <text class="bs" x="618" y="420">messages, content, conversations</text>
+  <text class="bs" x="618" y="438">+ month tables</text>
+  <text class="bm" x="618" y="460">b_YYYYMM · v_YYYYMM</text>
+
+  <rect class="box b-g" x="600" y="496" width="250" height="88" rx="14"/>
+  <text class="bt" x="618" y="524">Archives 2 … 9</text>
+  <text class="bs" x="618" y="546">raw batches and visit records,</text>
+  <text class="bs" x="618" y="564">month by month</text>
+
+  <rect class="box b-n" x="270" y="530" width="280" height="110" rx="14"/>
+  <text class="bt" x="288" y="558">Build and deploy</text>
+  <text class="bs" x="288" y="580">on a push to main:</text>
+  <text class="bs" x="288" y="598">build the site, deploy the</text>
+  <text class="bs" x="288" y="616">service and new static files</text>
+
+  <rect class="box b-a" x="920" y="80" width="250" height="128" rx="14"/>
+  <text class="bt" x="938" y="108">SyncBot service</text>
+  <text class="bs" x="938" y="130">visitor passes, ledger, router</text>
+  <text class="bs" x="938" y="148">model providers, web search</text>
+  <text class="bs" x="938" y="166">reads /data/portfolio.json</text>
+  <text class="bm" x="938" y="190">POST /session · /chat</text>
+
+  <rect class="box b-a" x="920" y="250" width="250" height="70" rx="14"/>
+  <text class="bt" x="938" y="278">Chat webhook</text>
+  <text class="bs" x="938" y="300">alerts for new messages</text>
+
+  <rect class="box b-a" x="920" y="350" width="250" height="70" rx="14"/>
+  <text class="bt" x="938" y="378">YouTube Data API</text>
+  <text class="bs" x="938" y="400">daily gaming list</text>
+
+  <rect class="box b-a" x="920" y="530" width="250" height="110" rx="14"/>
+  <text class="bt" x="938" y="558">Git repository</text>
+  <text class="bs" x="938" y="580">main branch</text>
+  <text class="bm" x="938" y="602">data/*.json</text>
+  <text class="bs" x="938" y="622">commits from "Sync live"</text>
+
+  <path class="ar ar-n" d="M190,130 L268,130"/>
+  <path class="ar ar-s" d="M190,180 C230,180 230,290 268,290"/>
+  <path class="ar ar-s" d="M190,540 C230,540 230,440 268,440"/>
+  <path class="ar ar-a" d="M190,96 C230,96 230,60 560,60 L880,60 C900,60 900,110 918,110"/>
+  <path class="ar ar-g" d="M550,300 L598,300"/>
+  <path class="ar ar-g" d="M550,420 L598,420"/>
+  <path class="ar ar-g" d="M550,456 C575,456 575,540 598,540"/>
+  <path class="ar ar-a" d="M550,268 L575,268 L575,232 L890,232 L890,285 L918,285"/>
+  <path class="ar ar-a" d="M550,360 L890,360 L890,385 L918,385"/>
+  <path class="ar ar-a dash" d="M550,470 L586,470 L586,486 L880,486 L880,585 L918,585"/>
+  <path class="ar ar-n dash" d="M918,615 L552,615"/>
+  <path class="ar ar-n dash" d="M270,585 L252,585 L252,195 L268,195"/>
+  <path class="ar ar-a dash" d="M918,165 L552,165"/>
+
+  <circle class="pin" cx="229" cy="130" r="11"/><text class="pint" x="225" y="134">1</text>
+  <circle class="pin" cx="229" cy="236" r="11"/><text class="pint" x="225" y="240">2</text>
+  <circle class="pin" cx="574" cy="300" r="11"/><text class="pint" x="570" y="304">3</text>
+  <circle class="pin" cx="229" cy="490" r="11"/><text class="pint" x="225" y="494">4</text>
+  <circle class="pin" cx="740" cy="486" r="11"/><text class="pint" x="736" y="490">5</text>
+  <circle class="pin" cx="740" cy="232" r="11"/><text class="pint" x="736" y="236">6</text>
+  <circle class="pin" cx="400" cy="60" r="11"/><text class="pint" x="396" y="64">7</text>
+</svg>
+      <figcaption>The numbered circles match the seven journeys in the next section: 1 opening a page · 2 recording a visit · 3 totalling the numbers · 4 the admin reading them · 5 publishing content (dashed: service → git → build → files) · 6 a contact message · 7 a SyncBot question.</figcaption>
+      <div class="legend">
+        <span><i style="background:#9ba8ba"></i>ready-made files and the build</span>
+        <span><i style="background:var(--signal)"></i>the back office</span>
+        <span><i style="background:var(--gold)"></i>databases</span>
+        <span><i style="background:var(--accent)"></i>outside services</span>
+      </div>
+    </figure>
+
+    <details class="deep">
+      <summary>Technical detail: folders and components <small>for developers</small></summary>
+      <div class="body">
+        <h4>Folders in version_1.11</h4>
+        <figure class="glass" style="padding:0">
+<pre class="tree"><span class="k">version_1.11/</span>
+├── <span class="k">frontend/</span>            <span class="c"># the React site (Vite, TypeScript)</span>
+│   ├── src/site/         <span class="c"># pages, agent window, particle stage, looks, resume, ui</span>
+│   ├── src/lib/          <span class="c"># visit recorder, API client, SyncBot client</span>
+│   └── public/           <span class="c"># static files, admin styles, resume PDF, images</span>
+├── <span class="k">worker/</span>              <span class="c"># the back office (application service)</span>
+│   ├── src/collect.ts    <span class="c"># POST /api/collect: store a tracking batch</span>
+│   ├── src/message.ts    <span class="c"># POST /api/message: the contact form</span>
+│   ├── src/rollup/       <span class="c"># the summary pipeline: visits, steps, fold</span>
+│   ├── src/admin/        <span class="c"># the admin: sign-in, overview, conversations, content</span>
+│   ├── src/archive.ts    <span class="c"># month tables spread over the archive databases</span>
+│   ├── src/publish.ts    <span class="c"># commits content files to the repository</span>
+│   ├── src/gaming.ts     <span class="c"># the daily YouTube refresh</span>
+│   ├── src/jobs.ts       <span class="c"># the minute job</span>
+│   └── migrations/       <span class="c"># SQL schemas: main (summaries), raw (archive 1), archive (2–9)</span>
+├── <span class="k">syncbot-worker/</span>      <span class="c"># the AI assistant's service</span>
+├── <span class="k">data/</span>                <span class="c"># portfolio.json, gaming_videos.json: the published content</span>
+├── <span class="k">resume/</span>              <span class="c"># the printable resume (HTML source and PDF)</span>
+└── <span class="k">docs/</span>                <span class="c"># this document</span></pre>
+        </figure>
+        <h4>Components</h4>
+        <div class="table-wrap glass">
+          <table>
+            <thead><tr><th>Component</th><th>Code</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td>Site</td><td><code>frontend/</code></td><td>React app; reads the two content files; queues visit records, speed scores, errors and outbound links; talks to SyncBot.</td></tr>
+              <tr><td>Particle engine</td><td><code>frontend/src/site/stage/</code></td><td>Its own WebGL drawing code (no 3D library). Draws only while something moves, idle motion at 30 frames a second; on phones it moves between section frames and parks when idle.</td></tr>
+              <tr><td>Analytics endpoint</td><td><code>worker/src/collect.ts</code></td><td>Checks a batch, adds what only the server knows (arrival time, IP, user agent, location and network), compresses it, stores one row.</td></tr>
+              <tr><td>Contact endpoint</td><td><code>worker/src/message.ts</code></td><td>Stores the message, answers at once, then sends a webhook alert (hourly limit, retries).</td></tr>
+              <tr><td>Summary pipeline</td><td><code>worker/src/rollup/</code></td><td>Every 2 hours, in small steps: rebuilds visits from raw batches and folds counts into the summaries.</td></tr>
+              <tr><td>Archive</td><td><code>worker/src/archive.ts</code></td><td>Spreads month tables over nine databases; measures them; lets the oldest month go when all are nearly full.</td></tr>
+              <tr><td>Content and publishing</td><td><code>worker/src/content.ts</code>, <code>publish.ts</code></td><td>Saves edits with history; commits content files to the repository so the build republishes them.</td></tr>
+              <tr><td>Gaming refresh</td><td><code>worker/src/gaming.ts</code></td><td>Reads the whole YouTube channel daily; publishes when videos change, weekly for counts.</td></tr>
+              <tr><td>Admin</td><td><code>worker/src/admin/</code></td><td>Sign-in, overview, conversations, a visit's timeline, content editor, messages, upkeep.</td></tr>
+              <tr><td>SyncBot</td><td><code>syncbot-worker/</code></td><td>Visitor passes, routing, model calls, web search, limits ledger, streaming.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- ============================================================ journeys -->
+<section class="scene" id="journeys">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <div class="kicker"><span class="num">03</span>Journeys</div>
+        <h2>Seven walks through the system.</h2>
+      </div>
+      <p>Each journey follows one everyday action from start to finish, from the cheapest (opening a page, which runs no program at all) to the busiest (a SyncBot question, which may search the web and call an AI).</p>
+    </div>
+
+    <div class="short"><b>In short</b><p>Opening a page just hands over ready-made files. What visitors do is noted in their browser and sent once per visit as one bundle. Every two hours those bundles are totalled into daily numbers for the dashboard. Content edits go through git, which rebuilds the site. Messages are saved and the owner is alerted. SyncBot questions pass a few checks, then an AI writes the answer live.</p></div>
+
+    <!-- 1 -->
+    <div class="flow-title"><span class="badge">1</span><h3>Opening a page</h3></div>
+    <p class="flow-lede">The cheapest journey: the server only hands over files that already exist.</p>
+    <figure class="glass diagram">
+      <div class="swipe">Swipe sideways to see the whole diagram →</div>
+<svg viewBox="0 0 1200 200" role="img" aria-labelledby="j1-t">
+  <title id="j1-t">Opening a page: request, ready-made files, content, shapes</title>
+  <rect class="box b-n" x="20" y="30" width="260" height="110" rx="14"/>
+  <text class="bt" x="40" y="62">You open the site</text>
+  <text class="bs" x="40" y="88">the browser asks for the page</text>
+  <rect class="box b-n" x="320" y="30" width="260" height="110" rx="14"/>
+  <text class="bt" x="340" y="62">Ready-made files arrive</text>
+  <text class="bs" x="340" y="88">page, code and styles; the browser</text>
+  <text class="bs" x="340" y="106">keeps them for a year</text>
+  <rect class="box b-g" x="620" y="30" width="260" height="110" rx="14"/>
+  <text class="bt" x="640" y="62">Content fills the page</text>
+  <text class="bs" x="640" y="88">portfolio.json: projects, career,</text>
+  <text class="bs" x="640" y="106">contact details</text>
+  <rect class="box b-s" x="920" y="30" width="260" height="110" rx="14"/>
+  <text class="bt" x="940" y="62">Shapes appear</text>
+  <text class="bs" x="940" y="88">the particle engine loads once</text>
+  <text class="bs" x="940" y="106">the words are readable</text>
+  <path class="ar ar-n" d="M280,85 L318,85"/>
+  <path class="ar ar-n" d="M580,85 L618,85"/>
+  <path class="ar ar-n" d="M880,85 L918,85"/>
+  <text class="bs" x="20" y="180">No program runs and no database is touched. If the content file can't load, a copy built into the site is used instead.</text>
+</svg>
+    </figure>
+    <div class="note"><b>Why this matters:</b> a page is the cheapest thing a server can deliver, and the site keeps working even if the back office is down. File names carry a fingerprint of their contents, so a browser can keep them safely until they change.</div>
+
+    <!-- 2 -->
+    <div class="flow-title"><span class="badge">2</span><h3>Recording a visit</h3></div>
+    <p class="flow-lede">Instead of sending a message to the server on every click, the browser keeps notes and sends them together.</p>
+    <figure class="glass diagram">
+      <div class="swipe">Swipe sideways to see the whole diagram →</div>
+<svg viewBox="0 0 1200 220" role="img" aria-labelledby="j2-t">
+  <title id="j2-t">Recording a visit: actions, notes in the browser, one batch, one stored row</title>
+  <rect class="box b-n" x="20" y="30" width="260" height="120" rx="14"/>
+  <text class="bt" x="40" y="62">You use the site</text>
+  <text class="bs" x="40" y="88">views, scrolls, clicks, SyncBot</text>
+  <text class="bs" x="40" y="106">questions, page speed</text>
+  <circle cx="44" cy="130" r="4" fill="#00d3b4"/><circle cx="60" cy="130" r="4" fill="#00d3b4"/><circle cx="76" cy="130" r="4" fill="#fd2155"/><circle cx="92" cy="130" r="4" fill="#00d3b4"/><circle cx="108" cy="130" r="4" fill="#f5b84b"/>
+  <rect class="box b-n" x="320" y="30" width="260" height="120" rx="14"/>
+  <text class="bt" x="340" y="62">Notes wait in the browser</text>
+  <text class="bs" x="340" y="88">saved on your device, so closing</text>
+  <text class="bs" x="340" y="106">the tab loses nothing</text>
+  <rect class="box b-s" x="620" y="30" width="260" height="120" rx="14"/>
+  <text class="bt" x="640" y="62">Sent as one bundle</text>
+  <text class="bs" x="640" y="88">at 50 notes, after 60 seconds,</text>
+  <text class="bs" x="640" y="106">or when you leave the tab</text>
+  <rect class="box b-g" x="920" y="30" width="260" height="120" rx="14"/>
+  <text class="bt" x="940" y="62">Stored as one row</text>
+  <text class="bs" x="940" y="88">the server adds the time and rough</text>
+  <text class="bs" x="940" y="106">place, then compresses it</text>
+  <path class="ar ar-n" d="M280,90 L318,90"/>
+  <path class="ar ar-s" d="M580,90 L618,90"/>
+  <path class="ar ar-g" d="M880,90 L918,90"/>
+  <text class="bs" x="20" y="190">About one request per visit instead of one per click. Saving it takes 1–3 ms of server time. If saving fails, the browser keeps the bundle and tries later.</text>
+</svg>
+    </figure>
+    <ol class="steps">
+      <li class="glass">The page writes down each action as it happens. The list is also saved in the browser's own storage, so a crash or a closed tab loses nothing.</li>
+      <li class="glass">The bundle is sent when it reaches 50 notes, after 60 seconds, or when the visitor switches away. The first bundle of a visit also describes the device once. Every bundle says when this browser first saw the site, so new and returning visitors are told apart without looking anything up.</li>
+      <li class="glass">The server checks the bundle, adds the arrival time and the visitor's rough location and network, compresses it and saves <b>one row</b>. It does nothing else: the thinking happens later, in bulk.</li>
+    </ol>
+
+    <!-- 3 -->
+    <div class="flow-title"><span class="badge">3</span><h3>Totalling the numbers</h3></div>
+    <p class="flow-lede">Every two hours the back office turns the raw bundles into the counts the dashboard shows. It does this in small steps, so it never gets in the way of visitors.</p>
+    <figure class="glass diagram">
+      <div class="swipe">Swipe sideways to see the whole diagram →</div>
+<svg viewBox="0 0 1200 330" role="img" aria-labelledby="pipe-t">
+  <title id="pipe-t">Summary pipeline: raw batches, steps, visit records, conversations, step sums, fold, summaries</title>
+  <rect class="box b-g" x="20" y="50" width="190" height="110" rx="14"/>
+  <text class="bt" x="38" y="80">Raw bundles</text>
+  <text class="bm" x="38" y="104">b_YYYYMM</text>
+  <text class="bs" x="38" y="126">one compressed row each,</text>
+  <text class="bs" x="38" y="144">in arrival order</text>
+  <rect class="box b-s" x="250" y="50" width="210" height="110" rx="14"/>
+  <text class="bt" x="268" y="80">Steps</text>
+  <text class="bs" x="268" y="104">one a minute until done:</text>
+  <text class="bs" x="268" y="122">group actions by visit and</text>
+  <text class="bs" x="268" y="140">messages by conversation</text>
+  <rect class="box b-g" x="500" y="20" width="210" height="66" rx="14"/>
+  <text class="bt" x="518" y="48">Visit records</text>
+  <text class="bm" x="518" y="70">v_YYYYMM · one row a step</text>
+  <rect class="box b-g" x="500" y="100" width="210" height="66" rx="14"/>
+  <text class="bt" x="518" y="128">Conversations</text>
+  <text class="bm" x="518" y="150">chats · full text</text>
+  <rect class="box b-g" x="500" y="180" width="210" height="66" rx="14"/>
+  <text class="bt" x="518" y="208">Step totals</text>
+  <text class="bm" x="518" y="230">one row a step</text>
+  <rect class="box b-s" x="750" y="180" width="170" height="66" rx="14"/>
+  <text class="bt" x="768" y="208">Fold</text>
+  <text class="bm" x="768" y="230">each count once</text>
+  <rect class="box b-g" x="960" y="110" width="220" height="190" rx="14"/>
+  <text class="bt" x="978" y="140">Summaries</text>
+  <text class="bm" x="978" y="166">stats_daily</text>
+  <text class="bs" x="978" y="184">counts per day</text>
+  <text class="bm" x="978" y="210">uniq</text>
+  <text class="bs" x="978" y="228">unique visitors</text>
+  <text class="bm" x="978" y="254">detail_daily</text>
+  <text class="bs" x="978" y="272">location detail</text>
+  <path class="ar ar-n" d="M210,105 L248,105"/>
+  <path class="ar ar-n" d="M460,80 L498,56"/>
+  <path class="ar ar-n" d="M460,110 L498,132"/>
+  <path class="ar ar-n" d="M460,140 L498,210"/>
+  <path class="ar ar-n" d="M710,213 L748,213"/>
+  <path class="ar ar-n" d="M920,213 L958,213"/>
+  <text class="bs" x="20" y="300">A visit's progress travels in its record, so a visit that continues into a later run carries on where it stopped.</text>
+  <text class="bs" x="20" y="320">Actions more than 30 minutes apart start a new visit.</text>
+</svg>
+      <figcaption>Steps only read and add rows; the fold is the one part that updates the summary counts, once per run.</figcaption>
+    </figure>
+    <div class="analogy"><b>Think of it like a cashier at closing time.</b> Through the day, receipts go into a box (the raw bundles). Every couple of hours the cashier takes a handful at a time, sorts them by customer and jots a subtotal on a slip (the steps). At the end, all the slips are added into the accounts book in one go (the fold). Each total is written once, however many receipts went into it.</div>
+    <ol class="steps" style="margin-top:20px">
+      <li class="glass"><b>Start.</b> Every 120 minutes, a run begins over everything that arrived until 10 minutes ago, so most visits are complete when read. The admin's <b>Refresh now</b> starts one at once.</li>
+      <li class="glass"><b>Steps.</b> Each step reads a few dozen bundles, picks up each visit where it left off, and works out pages, sections, reading depth, time, goals, how far the visitor got towards contact, and where they came from. It saves the visits, any changed conversations and one row of subtotals, all together.</li>
+      <li class="glass"><b>Fold.</b> When the steps are done, the fold adds the subtotals into the summaries. A count shared by 500 visits costs one write, not 500.</li>
+      <li class="glass"><b>Month folding.</b> Two days after a day ends, its counts are merged into the month, so a year's overview reads a dozen rows instead of 365.</li>
+    </ol>
+
+    <!-- 4 -->
+    <div class="flow-title"><span class="badge">4</span><h3>The admin reading the numbers</h3></div>
+    <p class="flow-lede">Because the totals are already worked out, each admin page reads only a handful of small rows.</p>
+    <div class="table-wrap glass">
+      <table>
+        <thead><tr><th>Page</th><th>What it reads</th><th>How costly</th></tr></thead>
+        <tbody>
+          <tr><td>Overview</td><td>The period's daily or monthly counts, unique visitors and places, plus the latest visits.</td><td>Kept ready until the next run or hour, so opening it again is almost free.</td></tr>
+          <tr><td>Conversations</td><td>Saved conversations, plus any that arrived since the last run.</td><td>A new chat shows the moment it happens.</td></tr>
+          <tr><td>A single visit</td><td>That visit's record, then only its own raw bundles.</td><td>A few rows.</td></tr>
+          <tr><td>Content</td><td>The saved copy and its earlier versions.</td><td>One row.</td></tr>
+          <tr><td>Messages and upkeep</td><td>The inbox; how full each database is; which months are kept and backed up.</td><td>One question per database.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 5 -->
+    <div class="flow-title"><span class="badge">5</span><h3>Publishing content</h3></div>
+    <p class="flow-lede">The owner edits in the admin, but the site reads content from a ready-made file. Git connects the two.</p>
+    <figure class="glass diagram">
+      <div class="swipe">Swipe sideways to see the whole diagram →</div>
+<svg viewBox="0 0 1200 220" role="img" aria-labelledby="pub-t">
+  <title id="pub-t">Publishing: save, Sync live, git commit, build, static file, then the site and SyncBot</title>
+  <rect class="box b-n" x="20" y="50" width="160" height="96" rx="14"/><text class="bt" x="38" y="80">Owner saves</text><text class="bs" x="38" y="104">checked, kept with</text><text class="bs" x="38" y="122">30 earlier versions</text>
+  <rect class="box b-s" x="220" y="50" width="170" height="96" rx="14"/><text class="bt" x="238" y="80">Sync live</text><text class="bs" x="238" y="104">appears while saved</text><text class="bs" x="238" y="122">≠ published</text>
+  <rect class="box b-a" x="430" y="50" width="170" height="96" rx="14"/><text class="bt" x="448" y="80">Git commit</text><text class="bm" x="448" y="104">data/portfolio.json</text><text class="bs" x="448" y="124">limited-access key</text>
+  <rect class="box b-n" x="640" y="50" width="170" height="96" rx="14"/><text class="bt" x="658" y="80">Build</text><text class="bs" x="658" y="104">started by the push</text><text class="bs" x="658" y="122">about a minute</text>
+  <rect class="box b-n" x="850" y="50" width="150" height="96" rx="14"/><text class="bt" x="868" y="80">Ready-made file</text><text class="bs" x="868" y="104">served like the</text><text class="bs" x="868" y="122">rest of the site</text>
+  <rect class="box b-n" x="1040" y="22" width="140" height="64" rx="14"/><text class="bt" x="1058" y="50">Site</text><text class="bs" x="1058" y="70">next page load</text>
+  <rect class="box b-a" x="1040" y="110" width="140" height="64" rx="14"/><text class="bt" x="1058" y="138">SyncBot</text><text class="bs" x="1058" y="158">within 5 minutes</text>
+  <path class="ar ar-n" d="M180,98 L218,98"/>
+  <path class="ar ar-n" d="M390,98 L428,98"/>
+  <path class="ar ar-n" d="M600,98 L638,98"/>
+  <path class="ar ar-n" d="M810,98 L848,98"/>
+  <path class="ar ar-n" d="M1000,88 L1038,58"/>
+  <path class="ar ar-n" d="M1000,108 L1038,140"/>
+  <text class="bs" x="20" y="202">The gaming list takes the same path after the daily YouTube refresh: published when a video is added or removed, weekly for counts, or at once from the admin.</text>
+</svg>
+      <figcaption>Every change becomes a git commit, so there is a full history and any change can be undone. Reading content never runs a program.</figcaption>
+    </figure>
+
+    <!-- 6 -->
+    <div class="flow-title"><span class="badge">6</span><h3>A contact message</h3></div>
+    <p class="flow-lede">The message is safe the moment the visitor sees "sent". Everything else happens afterwards.</p>
+    <figure class="glass diagram">
+      <div class="swipe">Swipe sideways to see the whole diagram →</div>
+<svg viewBox="0 0 1200 290" role="img" aria-labelledby="j6-t j6-d">
+  <title id="j6-t">A contact message</title>
+  <desc id="j6-d">The message passes a bot check and fair limits, is saved and answered, then the owner is alerted. Robots that fill a hidden field are thanked but nothing is stored.</desc>
+  <rect class="box b-n" x="20" y="40" width="190" height="100" rx="14"/>
+  <text class="bt" x="38" y="72">You send a message</text>
+  <text class="bs" x="38" y="98">name, email and</text>
+  <text class="bs" x="38" y="116">your message</text>
+  <rect class="box b-g" x="260" y="40" width="190" height="100" rx="14"/>
+  <text class="bt" x="278" y="72">Bot check</text>
+  <text class="bs" x="278" y="98">a hidden field that only</text>
+  <text class="bs" x="278" y="116">robots fill in</text>
+  <rect class="box b-g" x="500" y="40" width="190" height="100" rx="14"/>
+  <text class="bt" x="518" y="72">Fair limits</text>
+  <text class="bs" x="518" y="98">5 messages an hour</text>
+  <text class="bs" x="518" y="116">from one network</text>
+  <rect class="box b-s" x="740" y="40" width="190" height="100" rx="14"/>
+  <text class="bt" x="758" y="72">Saved and answered</text>
+  <text class="bs" x="758" y="98">you see "sent" at once;</text>
+  <text class="bs" x="758" y="116">it is in the admin inbox</text>
+  <rect class="box b-a" x="980" y="40" width="200" height="100" rx="14"/>
+  <text class="bt" x="998" y="72">Owner alerted</text>
+  <text class="bs" x="998" y="98">a chat alert follows;</text>
+  <text class="bs" x="998" y="116">retried if it fails</text>
+  <rect class="box b-n" x="260" y="190" width="190" height="80" rx="14" style="stroke-dasharray:5 4"/>
+  <text class="bt" x="278" y="222">Robot caught</text>
+  <text class="bs" x="278" y="246">thanked, nothing stored</text>
+  <path class="ar ar-n" d="M210,90 L258,90"/>
+  <path class="ar ar-g" d="M450,90 L498,90"/>
+  <path class="ar ar-s" d="M690,90 L738,90"/>
+  <path class="ar ar-a" d="M930,90 L978,90"/>
+  <path class="ar ar-a dash" d="M355,140 L355,188"/>
+</svg>
+    </figure>
+    <ol class="steps">
+      <li class="glass">A hidden field that people never see turns robots away: a form that fills it is thanked but not stored. A check that the form came from this site, and a limit of 5 messages an hour per network, stop floods.</li>
+      <li class="glass">The message is saved and the visitor gets an answer straight away. It is also counted in the dashboard's numbers.</li>
+      <li class="glass">After that, an alert is sent to the owner's chat app: at most 10 an hour, then one summary note. Failed alerts are retried every 10 minutes and whenever the admin is opened.</li>
+    </ol>
+
+    <!-- 7 -->
+    <div class="flow-title"><span class="badge">7</span><h3>A SyncBot question</h3></div>
+    <p class="flow-lede">The busiest journey. A question passes through a few quick checks before an AI is asked, and many never need one.</p>
+    <figure class="glass diagram">
+      <div class="swipe">Swipe sideways to see the whole diagram →</div>
+<svg viewBox="0 0 1200 230" role="img" aria-labelledby="bot-t">
+  <title id="bot-t">A SyncBot question: pass, fast answer, route, allowance, web, model, stream</title>
+  <rect class="box b-a" x="20" y="30" width="148" height="116" rx="14"/>
+  <text class="bt" x="34" y="60">Visitor pass</text><text class="bs" x="34" y="84">an invisible human</text><text class="bs" x="34" y="102">check gives this</text><text class="bs" x="34" y="120">device a pass</text>
+  <rect class="box b-n" x="190" y="30" width="148" height="116" rx="14"/>
+  <text class="bt" x="204" y="60">Fast answer?</text><text class="bs" x="204" y="84">contact details or</text><text class="bs" x="204" y="102">totals: answered</text><text class="bs" x="204" y="120">with no AI at all</text>
+  <rect class="box b-n" x="360" y="30" width="148" height="116" rx="14"/>
+  <text class="bt" x="374" y="60">Route</text><text class="bs" x="374" y="84">needs the web?</text><text class="bs" x="374" y="102">about the work?</text><text class="bs" x="374" y="120">how hard to think?</text>
+  <rect class="box b-g" x="530" y="30" width="148" height="116" rx="14"/>
+  <text class="bt" x="544" y="60">Allowance</text><text class="bs" x="544" y="84">questions left for</text><text class="bs" x="544" y="102">you, your network</text><text class="bs" x="544" y="120">and this hour</text>
+  <rect class="box b-n" x="700" y="30" width="148" height="116" rx="14"/>
+  <text class="bt" x="714" y="60">Web search</text><text class="bs" x="714" y="84">only when needed;</text><text class="bs" x="714" y="102">sources are shown</text><text class="bs" x="714" y="120">as small links</text>
+  <rect class="box b-s" x="870" y="30" width="148" height="116" rx="14"/>
+  <text class="bt" x="884" y="60">Model</text><text class="bs" x="884" y="84">the AI with most</text><text class="bs" x="884" y="102">room today; the</text><text class="bs" x="884" y="120">others stand by</text>
+  <rect class="box b-a" x="1040" y="30" width="148" height="116" rx="14"/>
+  <text class="bt" x="1054" y="60">Stream</text><text class="bs" x="1054" y="84">words appear as</text><text class="bs" x="1054" y="102">they are written,</text><text class="bs" x="1054" y="120">with limits left</text>
+  <path class="ar ar-a" d="M168,88 L188,88"/>
+  <path class="ar ar-a" d="M338,88 L358,88"/>
+  <path class="ar ar-a" d="M508,88 L528,88"/>
+  <path class="ar ar-a" d="M678,88 L698,88"/>
+  <path class="ar ar-a" d="M848,88 L868,88"/>
+  <path class="ar ar-a" d="M1018,88 L1038,88"/>
+  <text class="bs" x="20" y="186">The browser sends only the question, the recent chat and the web switch. The instructions for the AI are written on the server,</text>
+  <text class="bs" x="20" y="206">so nobody can use SyncBot as a free gateway to the AI providers.</text>
+</svg>
+      <figcaption>The question and the answer also travel in the site's next visit bundle (journey 2), which is how they show up in the admin's Conversations.</figcaption>
+    </figure>
+    <details class="deep">
+      <summary>Technical detail: how SyncBot decides <small>for developers</small></summary>
+      <div class="body">
+        <ul class="muted" style="margin:8px 0 0;padding-left:20px">
+          <li>Providers: Groq, OpenRouter, Google Gemini and edge-hosted models. Usage is metered in each provider's own unit (tokens, neurons, requests), taken from the final usage event of the stream.</li>
+          <li>Knowledge: a dossier built from <code>portfolio.json</code>, with an identity block plus one chunk per project, role, school and topic, ranked against each question.</li>
+          <li>Routing: regular expressions decide whether to use the web, the profile and how much thinking effort to ask for, without spending a model call.</li>
+          <li>Web search order: Tavily, then Brave, then Wikipedia and DuckDuckGo.</li>
+          <li>Streaming: server-sent events (SSE) to the page; each answer carries the live limits.</li>
+        </ul>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- ================================================================ data -->
+<section class="scene" id="data">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <div class="kicker"><span class="num">04</span>Data</div>
+        <h2>What is kept, where, and for how long.</h2>
+      </div>
+      <p>There are only three kinds of data. Content is what the site shows. Raw history is every bundle visitors' browsers sent. Summaries are the totals worked out from that history.</p>
+    </div>
+
+    <div class="short"><b>In short</b><p>Content lives in two files that the owner edits and publishes. Raw history is kept month by month, untouched, so the totals can always be rebuilt. Summaries are tiny daily counts that grow with the number of days, not the number of visitors. When storage fills up, the oldest raw month goes; the totals stay forever.</p></div>
+
+    <figure class="glass diagram">
+      <div class="swipe">Swipe sideways to see the whole diagram →</div>
+<svg viewBox="0 0 1200 320" role="img" aria-labelledby="d3-t d3-d">
+  <title id="d3-t">The three kinds of data</title>
+  <desc id="d3-d">Content files that the site shows, raw history kept month by month, and summaries of daily counts worked out from the raw history every two hours.</desc>
+  <rect class="box b-n" x="20" y="30" width="340" height="220" rx="16"/>
+  <text class="bt" x="44" y="66">Content</text>
+  <text class="bm" x="44" y="88">data/portfolio.json · gaming_videos.json</text>
+  <text class="bs" x="44" y="122">What the site shows: projects, career,</text>
+  <text class="bs" x="44" y="142">contact details, the video list.</text>
+  <text class="bs" x="44" y="162">Edited in the admin, published via git.</text>
+  <text class="bg" x="44" y="222">like: the printed menu</text>
+
+  <rect class="box b-g" x="430" y="30" width="340" height="220" rx="16"/>
+  <text class="bt" x="454" y="66">Raw history</text>
+  <text class="bm" x="454" y="88">archive databases 1–9</text>
+  <text class="bs" x="454" y="122">Every bundle the browsers sent, kept</text>
+  <text class="bs" x="454" y="142">month by month, never changed.</text>
+  <text class="bs" x="454" y="162">Used to rebuild the totals if a rule</text>
+  <text class="bs" x="454" y="182">changes or a bug is fixed.</text>
+  <text class="bg" x="454" y="222">like: a box of receipts</text>
+
+  <rect class="box b-g" x="840" y="30" width="340" height="220" rx="16"/>
+  <text class="bt" x="864" y="66">Summaries</text>
+  <text class="bm" x="864" y="88">the main database</text>
+  <text class="bs" x="864" y="122">Counts per day and month: visitors,</text>
+  <text class="bs" x="864" y="142">pages, places, devices, chats.</text>
+  <text class="bs" x="864" y="162">Small and quick to read: a few MB a</text>
+  <text class="bs" x="864" y="182">year, however busy the site is.</text>
+  <text class="bg" x="864" y="222">like: the accounts book</text>
+
+  <path class="ar ar-g" d="M772,140 L838,140"/>
+  <text class="bm" x="805" y="116" text-anchor="middle">every</text>
+  <text class="bm" x="805" y="130" text-anchor="middle">2 hours</text>
+  <text class="bs" x="20" y="296">Content is changed only by the owner. Raw history and summaries fill up on their own as people visit.</text>
+</svg>
+    </figure>
+
+    <h4 style="margin-top:44px">The life of one visit's data</h4>
+    <figure class="glass diagram">
+      <div class="swipe">Swipe sideways to see the whole diagram →</div>
+<svg viewBox="0 0 1200 210" role="img" aria-labelledby="life-t">
+  <title id="life-t">The life of one visit's data, from the visit to old data leaving</title>
+  <line x1="60" y1="70" x2="1140" y2="70" stroke="rgba(232,238,246,.18)" stroke-width="2"/>
+  <circle cx="100" cy="70" r="9" class="pin"/>
+  <circle cx="340" cy="70" r="9" class="pin"/>
+  <circle cx="580" cy="70" r="9" class="pin"/>
+  <circle cx="820" cy="70" r="9" class="pin"/>
+  <circle cx="1060" cy="70" r="9" fill="#07090d" stroke="#fd2155" stroke-width="1.3"/>
+  <text class="bm" x="100" y="40" text-anchor="middle">seconds</text>
+  <text class="bm" x="340" y="40" text-anchor="middle">within a minute</text>
+  <text class="bm" x="580" y="40" text-anchor="middle">every 2 hours</text>
+  <text class="bm" x="820" y="40" text-anchor="middle">2 days later</text>
+  <text class="bm" x="1060" y="40" text-anchor="middle">months or years later</text>
+  <text class="bt" x="100" y="112" text-anchor="middle">A visit happens</text>
+  <text class="bs" x="100" y="136" text-anchor="middle">actions are noted</text>
+  <text class="bs" x="100" y="154" text-anchor="middle">in the browser</text>
+  <text class="bt" x="340" y="112" text-anchor="middle">Stored raw</text>
+  <text class="bs" x="340" y="136" text-anchor="middle">one compressed row</text>
+  <text class="bs" x="340" y="154" text-anchor="middle">per bundle</text>
+  <text class="bt" x="580" y="112" text-anchor="middle">Totalled</text>
+  <text class="bs" x="580" y="136" text-anchor="middle">visits rebuilt,</text>
+  <text class="bs" x="580" y="154" text-anchor="middle">each count added once</text>
+  <text class="bt" x="820" y="112" text-anchor="middle">Merged into the month</text>
+  <text class="bs" x="820" y="136" text-anchor="middle">day counts join the month</text>
+  <text class="bs" x="820" y="154" text-anchor="middle">so a year reads fast</text>
+  <text class="bt" x="1060" y="112" text-anchor="middle">Old raw data leaves</text>
+  <text class="bs" x="1060" y="136" text-anchor="middle">only when storage is</text>
+  <text class="bs" x="1060" y="154" text-anchor="middle">nearly full; totals stay</text>
+  <text class="bs" x="20" y="196">Finished months never change, so a month needs backing up only once.</text>
+</svg>
+    </figure>
+
+    <div class="grid g2" style="margin-top:20px">
+      <div class="glass card">
+        <span class="tag tag-g">Counting people, not clicks</span>
+        <h3>Unique visitors without a visitor list</h3>
+        <p>To count how many different people came, the site doesn't keep a list of everyone. While a group is small it keeps an exact set of short codes. Once it grows, it switches to a fixed-size "sketch" (a HyperLogLog) that estimates the count to within about 1.6%. Sketches for different days can be combined, so a year's unique visitors come from twelve monthly sketches.</p>
+      </div>
+      <div class="glass card">
+        <span class="tag tag-g">Places, cheaply</span>
+        <h3>Thousands of places in six rows a day</h3>
+        <p>Region, city, postal code, coordinates, time zone and network are each stored as one row per day: a small list of "value → number of visits". However many different cities visitors come from, it still costs six rows a day.</p>
+      </div>
+    </div>
+
+    <details class="deep">
+      <summary>Technical detail: content file formats <small>for developers</small></summary>
+      <div class="body">
+        <h4>Content · data/portfolio.json</h4>
+        <figure class="glass" style="padding:0">
+<pre class="tree"><span class="c">// everything the site and SyncBot know</span>
+{
+  <span class="k">site</span>:        { profile_id, base_url, domain }
+  <span class="k">meta</span>:        { version, updated, <span class="k">groups</span>: { <span class="a">living-tools</span>, <span class="a">models-agents</span>,
+                 <span class="a">products</span>, <span class="a">client-work</span>, <span class="a">archive</span> } }  <span class="c">// title, line</span>
+  <span class="k">person</span>:      { full_name, display_name, nickname, location,
+                 timezone, photo, resume, website, <span class="k">links</span>: {…} }
+  <span class="k">positioning</span>: { headline, roles<span class="t">[]</span>, short_intro, intro, thesis,
+                 about<span class="t">[]</span>, principles<span class="t">[]</span>, availability }
+  <span class="k">numbers</span><span class="t">[]</span>:   { value, suffix, label, basis }
+  <span class="k">focus</span><span class="t">[]</span>:     { id, title, line, points<span class="t">[]</span> }
+  <span class="k">build_layers</span><span class="t">[]</span>{ id, title, line, tools<span class="t">[]</span> }
+  <span class="k">approach</span>:    { title, line, steps<span class="t">[]</span> }
+  <span class="k">loop</span>:        { title, line, intro, what, tools<span class="t">[]</span>, steps<span class="t">[]</span> }
+  <span class="k">work_agents</span><span class="t">[]</span>
+  <span class="k">projects</span><span class="t">[]</span>:  <span class="c">// see below</span>
+  <span class="k">career</span><span class="t">[]</span>:    { org, url, title, type, period, line, points<span class="t">[]</span>, projects<span class="t">[]</span> }
+  <span class="k">education</span><span class="t">[]</span>: { school, url, degree, field, period, note }
+  <span class="k">research</span><span class="t">[]</span>, <span class="k">certifications</span><span class="t">[]</span>, <span class="k">activities</span><span class="t">[]</span>
+  <span class="k">problem_solving</span>: { line, profiles<span class="t">[]</span>, source }
+  <span class="k">toolbox</span><span class="t">[]</span>:   { name, group, since, used_in<span class="t">[]</span> }  <span class="c">// project slugs</span>
+  <span class="k">art</span>:         { line, items<span class="t">[]</span>: { title, medium, image, thumb } }
+  <span class="k">gaming</span>:      { channel, handle, url, line, videos_file, stats }
+  <span class="k">contact</span>:     { headline, line, email, phone, whatsapp, references }
+  <span class="k">syncbot</span>:     { idle_gap_seconds, chat_idle_gap_seconds, suggestions<span class="t">[]</span> }
+  <span class="k">resume</span>:      { file_name, title, summary, skills<span class="t">[]</span>, experience<span class="t">[]</span>, projects<span class="t">[]</span> }
+}</pre>
+        </figure>
+        <div class="grid g2" style="margin-top:16px">
+          <figure class="glass" style="padding:0">
+<pre class="tree"><span class="c">// projects[]: one case study each</span>
+{
+  <span class="k">slug</span>, <span class="k">name</span>, <span class="k">group</span>, featured, order,
+  tagline, kind, status, visibility,
+  <span class="k">period</span>:       { start, end },
+  role, summary,
+  <span class="k">story</span>:        { problem, people, approach },
+  <span class="k">features</span><span class="t">[]</span>,
+  <span class="k">loop</span>:         { plan, make, look, fix },
+  <span class="k">ai</span>:           { models, does },
+  <span class="k">architecture</span><span class="t">[]</span>: { part, detail },
+  <span class="k">stack</span>:        { <span class="c">layer</span>: tools<span class="t">[]</span> },
+  results<span class="t">[]</span>,
+  <span class="k">engineering</span><span class="t">[]</span>: { title, problem, fix },
+  <span class="k">links</span>:        { live, source, download, video },
+  <span class="k">media</span>:        { cover, video, images<span class="t">[]</span> }
+}</pre>
+          </figure>
+          <figure class="glass" style="padding:0">
+<pre class="tree"><span class="c">// data/gaming_videos.json</span>
+{
+  channel_name, channel_id, channel_handle,
+  total_videos, total_video_pages,
+  max_videos_per_page, last_page_total_videos,
+  <span class="k">pages</span><span class="t">[]</span>: {
+    prevPageToken, pageToken, nextPageToken,
+    <span class="k">videos</span><span class="t">[]</span>: { video_title, video_thumbnail,
+      video_publishTime, video_url,
+      video_view_count, video_like_count,
+      video_type }  <span class="c">// video | short | stream</span>
+  }
+}</pre>
+          </figure>
+        </div>
+      </div>
+    </details>
+
+    <details class="deep">
+      <summary>Technical detail: the visit bundle (POST /api/collect) <small>for developers</small></summary>
+      <div class="body">
+        <div class="grid g2">
+          <figure class="glass" style="padding:0">
+<pre class="tree"><span class="c">// one batch, sent as text/plain (no preflight)</span>
+{
+  <span class="k">v</span>: 1, <span class="k">p</span>: profile, <span class="k">vid</span>: device id, <span class="k">sent</span>: ms,
+  <span class="k">ctx</span>: { sr, cd, tzo, lang, ref, tz, fs, env? },
+  <span class="c">// screen, colour depth, tz offset, language,</span>
+  <span class="c">// referrer, time zone, first seen;</span>
+  <span class="c">// env: device facts, first batch only</span>
+  <span class="k">e</span><span class="t">[]</span>: visitor actions  <span class="c">// ≤ 300</span>
+    { id, at, sid, pg, f, a, x, path, v, d, r }
+  <span class="k">m</span><span class="t">[]</span>: SyncBot messages  <span class="c">// ≤ 60</span>
+}</pre>
+          </figure>
+          <figure class="glass" style="padding:0">
+<pre class="tree"><span class="c">// what is stored: the batch plus the server's facts</span>
+{
+  …the batch,
+  <span class="k">rcv</span>: arrival ms,
+  <span class="k">ip</span>, <span class="k">ua</span>,
+  <span class="k">geo</span>: { co, rg, ci, po,  <span class="c">// country, region,</span>
+                         <span class="c">// city, postal code</span>
+         la, lo, tz, cn, <span class="c">// coordinates,</span>
+                         <span class="c">// time zone, continent</span>
+         asn, org, colo  <span class="c">// network, location</span>
+       },
+  <span class="k">hd</span>:  { a few request headers }
+}
+<span class="c">// gzip → one row in b_YYYYMM (≤ 256 KB a batch)</span>
+<span class="c">// 204 stored · 400 malformed · 413 too large · 500 retry</span></pre>
+          </figure>
+        </div>
+        <div class="table-wrap glass" style="margin-top:16px">
+          <table>
+            <thead><tr><th>Field</th><th>Values</th></tr></thead>
+            <tbody>
+              <tr><td>page <code>pg</code></td><td>HOME, WORK, CASE_STUDY, ABOUT, GALLERY, GAMING, SYNCBOT, NOT_FOUND (HOBBIES in older records)</td></tr>
+              <tr><td>feature <code>f</code></td><td>SECTION, NAV, CTA, PROJECT, PROJECT_LINK, AGENT, CONTACT_FORM, SOCIAL, RESUME, ART_ITEM, GAMING_VIDEO, SCROLL_DEPTH, SESSION, FILTER, THEME, PERFORMANCE, ERROR, OUTBOUND</td></tr>
+              <tr><td>activity <code>a</code></td><td>PAGE_VIEW, VIEW, CLICK, SUBMIT, ASK, SCROLL, LEAVE, MEASURE, ERROR</td></tr>
+              <tr><td>action, value, data</td><td>The detail (a section id, a project slug, a model, "50" for % scrolled), a number (percent, seconds on screen), and small extras such as the page view's id</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <details class="deep">
+      <summary>Technical detail: the databases and their tables <small>for developers</small></summary>
+      <div class="body">
+        <figure class="glass diagram">
+<svg viewBox="0 0 1200 380" role="img" aria-labelledby="db-t">
+  <title id="db-t">Databases: summaries, archive 1, archives 2 to 9, and what links them</title>
+  <rect class="box b-g" x="20" y="20" width="370" height="340" rx="16"/>
+  <text class="bt" x="42" y="54">Summaries (main)</text>
+  <text class="bm" x="42" y="76">grows with days, not visits</text>
+  <text class="bs" x="42" y="112">stats_daily</text><text class="bm" x="172" y="112">metric · day · dim → value</text>
+  <text class="bs" x="42" y="140">uniq</text><text class="bm" x="172" y="140">period · metric · dim → blob</text>
+  <text class="bs" x="42" y="168">detail_daily</text><text class="bm" x="172" y="168">group · period → counts</text>
+  <text class="bs" x="42" y="196">step_sums</text><text class="bm" x="172" y="196">a run's step totals</text>
+  <text class="bs" x="42" y="224">rollup_state</text><text class="bm" x="172" y="224">cursor, budgets, run</text>
+  <text class="bs" x="42" y="252">archive_tables</text><text class="bm" x="172" y="252">where each month lives</text>
+  <text class="bs" x="42" y="280">archive_dbs</text><text class="bm" x="172" y="280">size of each archive</text>
+  <text class="bs" x="42" y="308">visitors</text><text class="bm" x="172" y="308">imported history only</text>
+  <text class="bs" x="42" y="336">jobs · login_attempts</text>
+
+  <rect class="box b-g" x="430" y="20" width="370" height="340" rx="16"/>
+  <text class="bt" x="452" y="54">Archive 1 (home)</text>
+  <text class="bm" x="452" y="76">what is neither a summary nor raw</text>
+  <text class="bs" x="452" y="112">messages</text><text class="bm" x="588" y="112">the contact inbox</text>
+  <text class="bs" x="452" y="140">content</text><text class="bm" x="588" y="140">saved files, published mark</text>
+  <text class="bs" x="452" y="168">content_history</text><text class="bm" x="588" y="168">last 30 versions</text>
+  <text class="bs" x="452" y="196">chats</text><text class="bm" x="588" y="196">SyncBot threads in full</text>
+  <line x1="452" y1="222" x2="778" y2="222" stroke="rgba(232,238,246,.12)"/>
+  <text class="bs" x="452" y="250">b_YYYYMM</text><text class="bm" x="588" y="250">raw batches</text>
+  <text class="bs" x="452" y="278">v_YYYYMM</text><text class="bm" x="588" y="278">visit records</text>
+  <text class="bm" x="452" y="316">room kept free for the inbox</text>
+  <text class="bm" x="452" y="336">and conversations</text>
+
+  <rect class="box b-g" x="840" y="20" width="340" height="340" rx="16"/>
+  <text class="bt" x="862" y="54">Archives 2 … 9</text>
+  <text class="bm" x="862" y="76">month tables, filled in turn</text>
+  <text class="bs" x="862" y="112">b_YYYYMM</text>
+  <text class="bm" x="862" y="132">id · rcv · body (gzip) · k</text>
+  <text class="bm" x="862" y="150">k = 1: carries SyncBot messages</text>
+  <text class="bs" x="862" y="186">v_YYYYMM</text>
+  <text class="bm" x="862" y="206">id · step · first · last · n ·</text>
+  <text class="bm" x="862" y="224">sids · body (gzip)</text>
+  <text class="bm" x="862" y="242">one row per step: its visits' state</text>
+  <text class="bm" x="862" y="290">≈ 1.4 KB per visit</text>
+  <text class="bm" x="862" y="310">a full archive: the month goes on</text>
+  <text class="bm" x="862" y="328">in the next one as part 2</text>
+  <path class="ar ar-g dash" d="M390,252 C410,252 410,252 428,252"/>
+  <path class="ar ar-g dash" d="M800,250 C820,250 820,112 838,112"/>
+</svg>
+          <figcaption>archive_tables in the summaries says which archive holds each month's part, so any reader finds a month in one lookup.</figcaption>
+        </figure>
+        <div class="table-wrap glass" style="margin-top:16px">
+          <table>
+            <thead><tr><th>Structure</th><th>Format</th><th>Why</th></tr></thead>
+            <tbody>
+              <tr><td><code>stats_daily</code></td><td>(metric, day, dim, value), WITHOUT ROWID. Metrics include views, sections, read-to-end, time sums, case views and links, goals, funnel stages, channels, referrers, theme, web-vital buckets, errors, outbound links, weekday × hour, SyncBot questions, answers, topics, models, web use.</td><td>Every additive count in one narrow table; a period is a range scan.</td></tr>
+              <tr><td><code>uniq</code></td><td>A blob per (period, metric, dim): byte 0 is the kind; a sorted set of 32-bit visitor hashes while small (exact), then a HyperLogLog of 4,096 one-byte registers (about 1.6% error).</td><td>Sketches merge, so a year's unique visitors come from twelve month rows.</td></tr>
+              <tr><td><code>detail_daily</code></td><td>One row per group and day or month; groups: region, city, postal code, coordinates, time zone, network. <code>counts</code> is JSON: value → visits.</td><td>Thousands of places cost six rows a day.</td></tr>
+              <tr><td>visit record</td><td>Per visit: first and last action, pages, clicks, entry and exit, path, goals, flags (read on, scrolled, case study, asked, resume, social, form…), channel, place and device, and a ring of 128 recent action hashes.</td><td>A visit continuing in a later run carries on from its record; a repeated action counts once.</td></tr>
+              <tr><td><code>chats.msgs</code></td><td>JSON list: { id, r: user | bot, t: text, k: kind, m: model, w: web, o: outcome, x: meta, at, sp: step }</td><td>A whole conversation in one row, readable in one query.</td></tr>
+              <tr><td><code>content</code></td><td>key (portfolio, gaming_videos, vocab, published, published_gaming), json, etag, updated</td><td>"Sync live" shows while the saved etag differs from the published one.</td></tr>
+              <tr><td>SyncBot ledger</td><td>Per day: pools (spent per allowance in its own unit and the average cost of an answer), models (answers, cooldowns), visitors (answers and searches per device, machine and network), the hour's answers, and the key that signs passes.</td><td>One shared object every instance agrees with; counters roll over on each provider's own clock.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- ============================================================= safety -->
+<section class="scene" id="safety">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <div class="kicker"><span class="num">05</span>Safety nets</div>
+        <h2>Correct numbers, gentle failures.</h2>
+      </div>
+      <p>Tested by rebuilding three years of test data (124,000 visits) from the raw history. Every number matched an independent calculation of the same rules within 0.16%, and visits, visitors and conversations were equal or within one.</p>
+    </div>
+
+    <div class="short"><b>In short</b><p>Nothing is ever counted twice, a half-finished job never leaves a mess, and if one part breaks the rest keeps going. The pages stay up no matter what, because they are ready-made files.</p></div>
+
+    <div class="table-wrap glass">
+      <table>
+        <thead><tr><th>What could go wrong</th><th>What happens</th></tr></thead>
+        <tbody>
+          <tr><td>The same bundle counted twice</td><td>Can't happen. Each step saves its work and moves its bookmark in one go; if the bookmark moved in the meantime, the whole save is cancelled.</td></tr>
+          <tr><td>A step stops half way</td><td>Anything it wrote is labelled with its step number, and ignored unless that step finished.</td></tr>
+          <tr><td>A step runs out of time</td><td>The next try reads half as much. A bundle that fails four times is skipped and counted, so one bad bundle can't block the rest.</td></tr>
+          <tr><td>Too much work in one day</td><td>Totalling has a daily write budget, leaving room for new visits and messages. Anything left over waits for the next day.</td></tr>
+          <tr><td>The same action sent twice</td><td>Each visit remembers its last 128 actions and counts a repeat only once.</td></tr>
+          <tr><td>The back office is down</td><td>Pages and content still load, because they are ready-made. Visit notes wait in the browser. Only the contact form shows an error.</td></tr>
+          <tr><td>The content file won't load</td><td>The site uses the copy built into itself; SyncBot uses its own bundled copy of the profile.</td></tr>
+          <tr><td>Storage fills up</td><td>A month carries on in the next archive. When all archives are about 90% full, the oldest raw month is removed in one quick step, backed-up months first. Totals are never removed.</td></tr>
+          <tr><td>An AI provider fails</td><td>That model is rested and the next one with room answers. Web search falls back to free sources.</td></tr>
+          <tr><td>A slow or old phone</td><td>Phones draw fewer dots, only for the frame on screen, and stop drawing when nothing moves. The design is the same on every phone; there is no cut-down version.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ selfhost -->
+<section class="scene" id="selfhost">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <div class="kicker"><span class="num">06</span>Self-hosting</div>
+        <h2>Running it on your own server.</h2>
+      </div>
+      <p>Nothing in the design depends on a particular hosting company. Every part maps onto ordinary pieces of a single server.</p>
+    </div>
+
+    <div class="short"><b>In short</b><p>A small virtual machine with a web server, Node.js and SQLite can run the whole thing. It will run out of disk space long before it runs out of processing power or memory.</p></div>
+
+    <div class="grid g2">
+      <div class="table-wrap glass">
+        <table>
+          <thead><tr><th>Part</th><th>On one machine</th></tr></thead>
+          <tbody>
+            <tr><td>Ready-made files</td><td>Nginx or Caddy serving <code>frontend/dist</code>, with long cache times for fingerprinted files; optionally a CDN in front.</td></tr>
+            <tr><td>Back office</td><td>One Node.js process with the same request handlers; <code>/api/*</code> and <code>/admin/</code> passed to it.</td></tr>
+            <tr><td>Databases</td><td>SQLite files on the local disk: one for the summaries, up to nine archives. No database server needed.</td></tr>
+            <tr><td>Minute timer</td><td>A cron entry, or a timer inside the process.</td></tr>
+            <tr><td>SyncBot</td><td>A second process; its ledger as one SQLite file with a single writer.</td></tr>
+            <tr><td>Publishing</td><td>A git hook or CI job that rebuilds the site after a push and copies <code>dist/</code> into the web folder.</td></tr>
+            <tr><td>Backups</td><td>Copy the SQLite files; finished months never change, so they need backing up only once.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="glass card">
+        <span class="tag tag-s">Capacity</span>
+        <h3>What a small machine handles</h3>
+        <ul>
+          <li><b>Page loads</b> are ready-made files: thousands a second, and none at all with a CDN in front.</li>
+          <li><b>Visit records</b> are one compressed insert per visit. SQLite takes thousands a second: millions of visits a day.</li>
+          <li><b>Totalling</b> runs in the background in short steps and never competes with visitors.</li>
+          <li><b>The admin</b> reads a few hundred small rows, kept ready between runs.</li>
+          <li><b>Memory</b> stays small: nothing is held per visitor between requests.</li>
+          <li><b>Disk</b> grows about 1.4 KB per visit in the archive; old months leave without touching the totals.</li>
+        </ul>
+        <div class="note" style="margin-top:18px">A 1 vCPU, 1 GB machine with Caddy, Node.js and SQLite runs out of disk long before CPU or memory.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ why -->
+<section class="scene" id="why">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <div class="kicker"><span class="num">07</span>Why it is built this way</div>
+        <h2>Small choices, big savings.</h2>
+      </div>
+      <p>Each choice adds a little cleverness at the edges in return for a system that costs almost nothing per visitor and stays fast however much history it keeps.</p>
+    </div>
+
+    <div class="short"><b>In short</b><p>Do as little as possible while a visitor waits. Prepare things ahead, bundle small things together, work out totals later in bulk, and never throw away the raw history.</p></div>
+
+    <div class="grid g4">
+      <div class="glass card"><h3>Ready-made first</h3><p>Pages and content cost nothing to serve, and nothing else can slow them down.</p></div>
+      <div class="glass card"><h3>Bundle in the browser</h3><p>About one request per visit instead of one per click.</p></div>
+      <div class="glass card"><h3>Save now, think later</h3><p>Saving a bundle is one quick write; making sense of it happens later, in bulk.</p></div>
+      <div class="glass card"><h3>Total before writing</h3><p>Each count is written once per run, so the cost per visit falls as traffic rises.</p></div>
+      <div class="glass card"><h3>Estimate unique visitors</h3><p>Exact while small, within about 1.6% when large, always the same size, and combinable over any period.</p></div>
+      <div class="glass card"><h3>One table per month</h3><p>Old data leaves in one quick step, and reports only touch the months they need.</p></div>
+      <div class="glass card"><h3>Keep the raw history</h3><p>Totals can always be rebuilt, so a rule change or a bug fix never loses the past.</p></div>
+      <div class="glass card"><h3>Content through git</h3><p>Every change has a history and can be undone, and content loads even when the back office is down.</p></div>
+    </div>
+
+    <details class="deep">
+      <summary>Technical detail: each decision and what it replaced <small>for developers</small></summary>
+      <div class="body">
+        <div class="table-wrap glass">
+          <table>
+            <thead><tr><th>Decision</th><th>Instead of</th><th>Why</th></tr></thead>
+            <tbody>
+              <tr><td>One compressed row per analytics batch</td><td>A row per event</td><td>Tens of writes per visit become one; the visitor's request stays trivial.</td></tr>
+              <tr><td>Summaries separate from raw data</td><td>Querying raw events for every report</td><td>Reports read hundreds of rows, not millions; raw data stays for rebuilds and backups.</td></tr>
+              <tr><td>Steps plus a fold</td><td>Writing summaries per event or per step</td><td>Each step stays short; each count is written once per run.</td></tr>
+              <tr><td>Location detail as one row per group and day</td><td>A counter per city, postal code and coordinate</td><td>Thousands of values cost six rows a day.</td></tr>
+              <tr><td>SQLite files split by role and month</td><td>One large database server</td><td>No server to run, cheap backups, old months removable without locks.</td></tr>
+              <tr><td>The browser says when it first saw a visitor</td><td>A visitor table looked up on every visit</td><td>New and returning visitors with no lookups or writes.</td></tr>
+              <tr><td>Regex routing for SyncBot</td><td>A classifier model call per question</td><td>A second call would halve the free daily allowance; a wrong guess is cheap.</td></tr>
+              <tr><td>The prompt built on the server</td><td>The browser sending a prompt</td><td>The service cannot be used as an open proxy to the model providers.</td></tr>
+              <tr><td>An own WebGL particle engine</td><td>A general 3D library</td><td>About 25 KB instead of over 500 KB, works on older phones (WebGL 1), and draws only when something moves.</td></tr>
+              <tr><td>Framed shapes on phones</td><td>One full-screen shape behind phone pages</td><td>Shapes stay visible on a small screen, and only one small frame is drawn at a time.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- ============================================================ glossary -->
+<section class="scene" id="glossary">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <div class="kicker"><span class="num">08</span>Glossary</div>
+        <h2>The technical words, in plain English.</h2>
+      </div>
+      <p>In alphabetical order. Each one is explained the way you might explain it to a friend.</p>
+    </div>
+    <dl class="glossary">
+      <div class="glass"><dt>API <span>/api/collect</span></dt><dd>An address meant for programs rather than people. The site's code sends data there in the background.</dd></div>
+      <div class="glass"><dt>Batch (bundle)</dt><dd>Many small notes sent together in one go, instead of one at a time.</dd></div>
+      <div class="glass"><dt>Build</dt><dd>The step that turns source code into the small, fast files a browser downloads.</dd></div>
+      <div class="glass"><dt>CDN</dt><dd>A network of servers around the world that keeps copies of the site's files close to visitors.</dd></div>
+      <div class="glass"><dt>Cookie, signed</dt><dd>A small note the browser keeps for a site. "Signed" means it carries a seal the server can check, so it can't be forged.</dd></div>
+      <div class="glass"><dt>Core Web Vitals</dt><dd>Standard scores for how a page feels: how fast it appears, how much it jumps around while loading, and how quickly it reacts to a tap.</dd></div>
+      <div class="glass"><dt>CSRF token</dt><dd>A secret value placed in each admin form, proving the form came from the admin itself and not from another website.</dd></div>
+      <div class="glass"><dt>Database / SQLite</dt><dd>Organised storage for data. SQLite keeps a whole database in a single file, with no separate database server to run.</dd></div>
+      <div class="glass"><dt>Etag</dt><dd>A fingerprint of a file. If it hasn't changed, the browser keeps using its saved copy.</dd></div>
+      <div class="glass"><dt>Fold</dt><dd>The last part of totalling: adding all the step subtotals into the summaries, writing each count once.</dd></div>
+      <div class="glass"><dt>Git, commit, push</dt><dd>Git keeps the history of every change. A commit is one saved change; a push sends it to the shared copy, which here rebuilds the site.</dd></div>
+      <div class="glass"><dt>HyperLogLog (sketch)</dt><dd>A clever, fixed-size summary that estimates how many different visitors there were, without keeping a list of them.</dd></div>
+      <div class="glass"><dt>localStorage</dt><dd>A small storage space a browser gives each website on your own device.</dd></div>
+      <div class="glass"><dt>Model (LLM)</dt><dd>The AI that writes SyncBot's answers. Several companies offer them; SyncBot uses their free daily allowances.</dd></div>
+      <div class="glass"><dt>Particle engine / WebGL</dt><dd>The code that draws thousands of dots using the device's graphics chip. WebGL is the browser's way of reaching that chip.</dd></div>
+      <div class="glass"><dt>Rate limit</dt><dd>A cap on how often something can be done, such as 5 messages an hour, to stop floods and abuse.</dd></div>
+      <div class="glass"><dt>React / single-page app</dt><dd>A way of building websites that load once and then change pages inside the browser, without reloading.</dd></div>
+      <div class="glass"><dt>Static (ready-made) file</dt><dd>A file the server hands over exactly as it is, like a printed page. Nothing has to be worked out to show it.</dd></div>
+      <div class="glass"><dt>Streaming (SSE)</dt><dd>Sending an answer piece by piece as it is written, so words appear straight away.</dd></div>
+      <div class="glass"><dt>Summary / rollup</dt><dd>Daily totals worked out from the raw records, small enough to read instantly.</dd></div>
+      <div class="glass"><dt>Token</dt><dd>A piece of a word. AI providers measure use, and set allowances, in tokens.</dd></div>
+      <div class="glass"><dt>Visit (session)</dt><dd>One stretch of browsing by one person. Thirty minutes without any action ends it.</dd></div>
+      <div class="glass"><dt>Webhook</dt><dd>A message one service sends another automatically. Here, an alert in the owner's chat app when a contact message arrives.</dd></div>
+      <div class="glass"><dt>Worker / service</dt><dd>A small program on a server that answers requests. This site has two: the back office and SyncBot.</dd></div>
+    </dl>
+  </div>
+</section>
 
 </main>
+
+<footer>
+  <div class="wrap">
+    <span>fzarnob.com · Md. Farhan Zaman · version 1.11</span>
+    <span class="mono">features · big picture · journeys · data</span>
+  </div>
+</footer>
+
+</div>
+<script>
+  // Highlights the section in view in the top bar.
+  (function () {
+    var links = Array.prototype.slice.call(document.querySelectorAll('.nav-links a'));
+    var byId = {};
+    links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
+    if (!('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        links.forEach(function (a) { a.classList.remove('is-on'); });
+        var a = byId[e.target.id];
+        if (a) { a.classList.add('is-on'); a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    Object.keys(byId).forEach(function (id) { var s = document.getElementById(id); if (s) io.observe(s); });
+  })();
+  // Printing shows the technical detail too.
+  window.addEventListener('beforeprint', function () {
+    Array.prototype.forEach.call(document.querySelectorAll('details.deep'), function (d) { d.open = true; });
+  });
+</script>
 </body>
 </html>
