@@ -969,7 +969,7 @@ export function HomePage() {
       </section>
 
       {/* -------------------------------------------------------------- beyond */}
-      <section ref={refs.beyond} className="scene beyond" data-track="BEYOND">
+      <section ref={refs.beyond} id="hobbies" className="scene beyond" data-track="BEYOND">
         <div className="wrap">
           <p className="kicker" data-reveal>Beyond code</p>
           <h2 data-split="words">I draw, paint, take photos and play.</h2>
@@ -998,8 +998,8 @@ export function HomePage() {
               ))}
             </div>
             <div className="beyond-more">
-              <Link to="/hobbies#art" className="btn btn-ghost">
-                All {art.length} artworks <Icon name="arrow" size={16} />
+              <Link to="/gallery" className="btn btn-ghost" onClick={() => track('CTA', 'CLICK', 'GALLERY')}>
+                Open the gallery · {art.length} artworks <Icon name="arrow" size={16} />
               </Link>
             </div>
           </div>
@@ -1019,8 +1019,8 @@ export function HomePage() {
                     <b>{shortCount(clips.views || data.gaming.stats.views)}</b> views
                   </span>
                 </p>
-                <Link to="/hobbies#gaming" className="btn btn-ghost">
-                  The gaming videos <Icon name="arrow" size={16} />
+                <Link to="/gaming" className="btn btn-ghost" onClick={() => track('CTA', 'CLICK', 'GAMING')}>
+                  All the gaming videos <Icon name="arrow" size={16} />
                 </Link>
               </div>
               <div className="beyond-clips">

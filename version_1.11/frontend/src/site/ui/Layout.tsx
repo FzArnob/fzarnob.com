@@ -77,9 +77,13 @@ export function usePage(
 const LINKS = [
   { to: '/work', label: 'Work' },
   { to: '/about', label: 'About' },
-  { to: '/hobbies', label: 'Hobbies' },
+  { to: '/#hobbies', label: 'Hobbies' },
   { to: '/#contact', label: 'Contact' },
 ];
+
+/** Pages that belong to a link to a section of Home: the gallery and gaming pages to Hobbies. */
+const UNDER: Record<string, RegExp> = { '/#hobbies': /^\/(gallery|gaming)(\/|$)/ };
+const activeFor = (to: string, pathname: string) => (UNDER[to]?.test(pathname) ? 'active' : undefined);
 
 /**
  * Each look's own icon-button shape (.theme-button in themes.css and skins.css),
@@ -416,9 +420,20 @@ export function Nav() {
         </span>
       </Link>
       <nav className="nav-links" aria-label="Main">
+        {/* Home, as in the phone menu. On Home already (even down at #contact), it goes back to the top. */}
+        <NavLink
+          to="/"
+          end
+          onClick={() => {
+            track('NAV', 'CLICK', 'HOME_LINK');
+            if (pathname === '/') scrollToTopSmooth();
+          }}
+        >
+          Home
+        </NavLink>
         {LINKS.map((link) =>
           link.to.includes('#') ? (
-            <Link key={link.to} to={link.to} onClick={() => track('NAV', 'CLICK', link.label.toUpperCase())}>
+            <Link key={link.to} to={link.to} className={activeFor(link.to, pathname)} onClick={() => track('NAV', 'CLICK', link.label.toUpperCase())}>
               {link.label}
             </Link>
           ) : (
@@ -459,7 +474,7 @@ export function Nav() {
                   </>
                 );
                 return link.to.includes('#') ? (
-                  <Link key={link.to} to={link.to} {...props}>
+                  <Link key={link.to} to={link.to} className={activeFor(link.to, pathname)} {...props}>
                     {inner}
                   </Link>
                 ) : (
@@ -537,8 +552,8 @@ export function Footer() {
           <a href={links.github} target="_blank" rel="noreferrer" onClick={social('github')}>GitHub</a>
           <a href={links.linkedin} target="_blank" rel="noreferrer" onClick={social('linkedin')}>LinkedIn</a>
           <a href={`/${data.person.resume}`} target="_blank" rel="noreferrer" onClick={onResume}>Resume</a>
-          <Link to="/hobbies#art">Art</Link>
-          <Link to="/hobbies#gaming">Gaming</Link>
+          <Link to="/gallery">Gallery</Link>
+          <Link to="/gaming">Gaming</Link>
         </nav>
       </div>
       <div className="footer-base">

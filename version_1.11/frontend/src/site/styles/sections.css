@@ -954,36 +954,6 @@ html[data-skin='brutal'] .agent-tag.a3 {
 .beyond h2 {
   max-width: 16ch;
 }
-.masonry-item img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition:
-    transform 1.2s var(--ease),
-    filter 0.6s;
-  filter: saturate(0.85);
-}
-.masonry-item:hover img {
-  transform: scale(1.05);
-  filter: saturate(1.05);
-}
-.masonry-item span {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 40px 16px 14px;
-  background: linear-gradient(to top, rgba(7, 9, 13, 0.92), transparent);
-  font-weight: 500;
-  font-size: 15px;
-}
-.masonry-item small {
-  display: block;
-  font: 11.5px var(--mono);
-  color: var(--dim);
-  margin-top: 2px;
-}
-
 /*
  * A wall of square pictures, two rows of it shown and the second row fading
  * into the page (as in 1.07). The gaming card below rides up over the fade.

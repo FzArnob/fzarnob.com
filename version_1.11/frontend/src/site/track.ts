@@ -4,7 +4,7 @@
  * admin's summaries (worker/src/rollup). Speed, errors and links followed out
  * are measured in telemetry.ts (PERFORMANCE, ERROR, OUTBOUND).
  *
- *   page      HOME, WORK, CASE_STUDY, ABOUT, HOBBIES, SYNCBOT, NOT_FOUND
+ *   page      HOME, WORK, CASE_STUDY, ABOUT, GALLERY, GAMING, SYNCBOT, NOT_FOUND
  *   feature   what was used: SECTION, NAV, CTA, PROJECT, PROJECT_LINK, AGENT,
  *             CONTACT_FORM, SOCIAL, RESUME, ART_ITEM, GAMING_VIDEO, SCROLL_DEPTH,
  *             SESSION, FILTER, THEME
@@ -18,7 +18,7 @@
 
 import { collect, uid } from '../lib/collect';
 
-export type PageTag = 'HOME' | 'WORK' | 'CASE_STUDY' | 'ABOUT' | 'HOBBIES' | 'SYNCBOT' | 'NOT_FOUND';
+export type PageTag = 'HOME' | 'WORK' | 'CASE_STUDY' | 'ABOUT' | 'GALLERY' | 'GAMING' | 'SYNCBOT' | 'NOT_FOUND';
 export type Feature =
   | 'FULL_PAGE'
   | 'SECTION'

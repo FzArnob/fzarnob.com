@@ -5,7 +5,8 @@ import { loadPortfolio, PortfolioContext } from './site/data/portfolio';
 import type { Portfolio } from './site/data/types';
 import { scrollToElement, startSmoothScroll } from './site/motion/motion';
 import { HomePage } from './site/pages/Home';
-import { AboutPage, HobbiesPage, NotFoundPage, SyncBotPage } from './site/pages/Pages';
+import { GalleryPage, GamingPage } from './site/pages/Hobbies';
+import { AboutPage, NotFoundPage, SyncBotPage } from './site/pages/Pages';
 import { CaseStudyPage, WorkPage } from './site/pages/Work';
 import { stage } from './site/stage/director';
 import { baseOf, currentTheme, ensureFonts, themeInfo, useTheme } from './site/theme';
@@ -78,13 +79,15 @@ export function App() {
         <Route path="/work" element={<WorkPage />} />
         <Route path="/work/:slug" element={<CaseStudyPage />} />
         <Route path="/about" element={<AboutPage />} />
-        <Route path="/hobbies" element={<HobbiesPage />} />
+        <Route path="/gallery" element={<GalleryPage />} />
+        <Route path="/gaming" element={<GamingPage />} />
         <Route path="/syncbot" element={<SyncBotPage />} />
         {/* Addresses from the previous site. */}
         <Route path="/works" element={<Navigate to="/work" replace />} />
         <Route path="/expertise" element={<Navigate to="/about" replace />} />
-        <Route path="/art" element={<Navigate to="/hobbies#art" replace />} />
-        <Route path="/gaming" element={<Navigate to="/hobbies#gaming" replace />} />
+        {/* Hobbies is a section of Home now; its two parts have pages of their own. */}
+        <Route path="/hobbies" element={<Navigate to="/#hobbies" replace />} />
+        <Route path="/art" element={<Navigate to="/gallery" replace />} />
         <Route path="/403" element={<Navigate to="/" replace />} />
         <Route path="/500" element={<Navigate to="/" replace />} />
         <Route path="*" element={<NotFoundPage />} />

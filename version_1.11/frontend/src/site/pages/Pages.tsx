@@ -1,15 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import type { GamingVideo } from '../../types/gaming';
-import { loadGamingVideos, usePortfolio } from '../data/portfolio';
+import { usePortfolio } from '../data/portfolio';
 import { formatMonth, formatPeriod, isCurrent, newestFirst, type Portfolio } from '../data/types';
-import { scrollToElement } from '../motion/motion';
 import { pixelsPerUnit, stage, usePictureScene, useScene, worldAt } from '../stage/director';
 import type { Pose } from '../stage/Stage';
 import { track } from '../track';
 import { Icon } from '../ui/Icons';
 import { usePage } from '../ui/Layout';
-import { PhotoViewer } from '../ui/PhotoViewer';
 import { StageFrame } from '../ui/StageFrame';
 import { useResumeDownload } from '../resume/useResume';
 
@@ -434,152 +431,6 @@ export function AboutPage() {
           </Link>
         </div>
       </section>
-    </main>
-  );
-}
-
-/* ---------------------------------------------------------------- hobbies */
-
-/** Art and gaming on one page: what I make and play when I'm not building. */
-export function HobbiesPage() {
-  const data = usePortfolio();
-  const root = useRef<HTMLElement>(null);
-  const artRef = useRef<HTMLElement>(null);
-  const gameRef = useRef<HTMLElement>(null);
-  const [open, setOpen] = useState<number | null>(null);
-  const [videos, setVideos] = useState<GamingVideo[]>([]);
-  const [sort, setSort] = useState<'new' | 'top'>('new');
-  const items = data.art.items;
-  usePage(root, {
-    title: `Hobbies · ${data.person.display_name}`,
-    page: 'HOBBIES',
-    pose: { shape: 'gamepad', x: 3, y: 0.4, scale: 0.65, rotX: -0.35, rotY: -0.4, spin: 0, dim: 0.75, flow: 'out' },
-  });
-  useScene(artRef, { shape: 'wave', x: 0, y: -1.6, scale: 1.1, rotX: 0.55, spin: 0.05, dim: 0.55, flow: 'left', view: [0, 1, 0] });
-  useScene(gameRef, { shape: 'gamepad', x: 3, scale: 0.7, rotX: -0.3, rotY: -0.45, spin: 0, scrollTurn: 0.8, flow: 'right' });
-
-  useEffect(() => {
-    loadGamingVideos()
-      .then((value) => setVideos(value.pages.flatMap((page) => page.videos)))
-      .catch(() => setVideos([]));
-  }, []);
-
-  const sorted = useMemo(
-    () =>
-      [...videos].sort((a, b) =>
-        sort === 'top' ? b.video_view_count - a.video_view_count : b.video_publishTime.localeCompare(a.video_publishTime)
-      ),
-    [videos, sort]
-  );
-  const views = videos.reduce((sum, video) => sum + video.video_view_count, 0) || data.gaming.stats.views;
-  const media = [...new Set(items.map((item) => item.medium))];
-
-  return (
-    <main ref={root} className="page hobbies">
-      <header className="wrap page-head" data-track="HEAD">
-        <p className="kicker" data-reveal>Hobbies</p>
-        <h1 data-split="chars">Away from the keyboard.</h1>
-        <p className="lede" data-reveal>
-          I draw, paint and take photos, and I play Valorant on a channel of my own. Different tools, same habit: keep going until it looks right.
-        </p>
-        <nav className="hobby-tabs" data-reveal aria-label="Hobbies">
-          <a href="#art" onClick={(event) => { event.preventDefault(); scrollToElement('#art'); track('NAV', 'CLICK', 'HOBBY_ART'); }}>
-            <b>{items.length}</b> artworks
-          </a>
-          <a href="#gaming" onClick={(event) => { event.preventDefault(); scrollToElement('#gaming'); track('NAV', 'CLICK', 'HOBBY_GAMING'); }}>
-            <b>{(videos.length || data.gaming.stats.videos).toLocaleString('en')}</b> gaming videos
-          </a>
-        </nav>
-      </header>
-
-      <section ref={artRef} id="art" className="hobby-part" data-track="ART">
-        <div className="wrap hobby-head">
-          <h2 data-split="words">Art</h2>
-          <p className="muted" data-reveal>{media.join(' · ')}</p>
-          <StageFrame show={{ shape: 'wave', rotX: 0.55, spin: 0.05, flow: 'left', scale: 0.8 }} label="Brush strokes" />
-        </div>
-        <div className="wrap masonry">
-          {items.map((item, index) => (
-            <button
-              key={item.title}
-              type="button"
-              className="masonry-item"
-              data-reveal
-              onClick={() => {
-                setOpen(index);
-                track('ART_ITEM', 'CLICK', item.title);
-              }}
-            >
-              <img src={item.thumb} alt={item.title} loading="lazy" />
-              <span>
-                {item.title}
-                <small>{item.medium}</small>
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section ref={gameRef} id="gaming" className="hobby-part" data-track="GAMING">
-        <div className="wrap hobby-head">
-          <h2 data-split="words">{data.gaming.channel}</h2>
-          <p className="lede" data-reveal>{data.gaming.line}</p>
-          <StageFrame show={{ shape: 'gamepad', rotX: -0.3, rotY: -0.45, spin: 0, scrollTurn: 0.8, flow: 'right' }} label="Player one" />
-          <div className="gaming-stats" data-reveal="stagger">
-            <div>
-              <b>{videos.length || data.gaming.stats.videos}</b>
-              <span>videos</span>
-            </div>
-            <div>
-              <b>{views.toLocaleString('en')}</b>
-              <span>views</span>
-            </div>
-            <a className="btn btn-solid" href={data.gaming.url} target="_blank" rel="noreferrer" onClick={() => track('SOCIAL', 'CLICK', 'YOUTUBE_GAMING')}>
-              <Icon name="play" size={14} /> Watch on YouTube
-            </a>
-          </div>
-          <div className="filters" data-reveal>
-            {(['new', 'top'] as const).map((id) => (
-              <button key={id} type="button" className={sort === id ? 'is-on' : ''} onClick={() => { setSort(id); track('FILTER', 'CLICK', `GAMING_${id.toUpperCase()}`); }}>
-                {id === 'new' ? 'Newest' : 'Most watched'}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="wrap videos">
-          {sorted.map((video) => (
-            <a
-              key={video.video_url}
-              href={video.video_url}
-              target="_blank"
-              rel="noreferrer"
-              className="video"
-              onClick={() => track('GAMING_VIDEO', 'CLICK', video.video_title)}
-            >
-              <span className="video-thumb">
-                <img src={video.video_thumbnail} alt="" loading="lazy" />
-                <i>
-                  <Icon name="play" size={16} />
-                </i>
-              </span>
-              <span className="video-title">{video.video_title}</span>
-              <span className="video-meta">
-                {video.video_view_count.toLocaleString('en')} views ·{' '}
-                {new Date(video.video_publishTime).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
-              </span>
-            </a>
-          ))}
-        </div>
-      </section>
-
-      {open !== null && (
-        <PhotoViewer
-          photos={items.map((item) => ({ src: item.image, thumb: item.thumb, title: item.title, caption: item.medium }))}
-          index={open}
-          onIndex={setOpen}
-          onClose={() => setOpen(null)}
-        />
-      )}
     </main>
   );
 }

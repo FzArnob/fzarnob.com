@@ -59,10 +59,11 @@ const PAGE_LABELS: Record<string, string> = {
   WORK_DETAILS: 'Case study',
   ABOUT: 'About',
   HOBBIES: 'Hobbies',
+  GALLERY: 'Gallery',
+  GAMING: 'Gaming',
   SYNCBOT: 'SyncBot',
   NOT_FOUND: 'Not found',
   EXPERTISE: 'Expertise (old site)',
-  GAMING: 'Gaming (old site)',
   FORBIDDEN: 'Forbidden',
   SERVER_ERROR: 'Server error',
 };

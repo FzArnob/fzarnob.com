@@ -32,44 +32,6 @@ body {
   transition: opacity 0.35s ease;
 }
 
-/* Hobbies: one page, two parts. */
-.hobby-tabs {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 34px;
-}
-.hobby-tabs a {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 12px 18px;
-  border-radius: 14px;
-  border: 1px solid var(--line-2);
-  color: var(--soft);
-  transition:
-    border-color 0.3s,
-    color 0.3s;
-}
-.hobby-tabs b {
-  font-size: 22px;
-  color: var(--text);
-  letter-spacing: -0.02em;
-}
-.hobby-tabs a:hover {
-  border-color: var(--signal);
-  color: var(--signal);
-}
-.hobby-part {
-  padding-top: clamp(70px, 12vh, 140px);
-}
-.hobby-head {
-  margin-bottom: 34px;
-}
-.hobby-head h2 {
-  margin-bottom: 12px;
-}
-
 /* -------------------------------------------- page transitions (all) */
 
 .pt {
@@ -188,7 +150,7 @@ html[data-theme='classic'] {
 [data-theme='classic'] .contact-title,
 [data-theme='classic'] .nav-brand,
 [data-theme='classic'] .nav-sheet-label,
-[data-theme='classic'] .hobby-tabs b,
+[data-theme='classic'] .hobby-next b,
 [data-theme='classic'] .gaming-stats b {
   font-family: var(--serif);
   font-weight: 400;
@@ -405,7 +367,7 @@ html[data-theme='classic'] {
 [data-theme='classic'] .focus-item li,
 [data-theme='classic'] .chip,
 [data-theme='classic'] .filters button,
-[data-theme='classic'] .hobby-tabs a {
+[data-theme='classic'] .hobby-next a {
   border-radius: 0;
   background: transparent;
   backdrop-filter: none;
@@ -453,27 +415,33 @@ html[data-theme='classic'] {
   font-style: italic;
 }
 
-[data-theme='classic'] .masonry-item,
+[data-theme='classic'] .art-tile,
 [data-theme='classic'] .video-thumb {
   border-radius: 0;
   box-shadow: 0 1px 0 var(--line-2);
 }
-[data-theme='classic'] .masonry-item img,
+[data-theme='classic'] .art-tile.is-loaded .art-tile-pic img,
 [data-theme='classic'] .video-thumb img,
 [data-theme='classic'] .wall-item img,
 [data-theme='classic'] .beyond-clip-thumb img {
   filter: sepia(0.18) contrast(1.02);
 }
-[data-theme='classic'] .masonry-item span {
+/* The gallery on paper: square prints, the title set under each in italic. */
+[data-theme='classic'] .art-tile-cap {
   position: static;
   background: none;
   padding: 10px 0 0;
   font: italic 17px var(--serif);
   color: var(--text);
 }
-[data-theme='classic'] .masonry-item {
-  aspect-ratio: auto;
+[data-theme='classic'] .art-tile-cap small {
+  color: var(--dim);
+}
+[data-theme='classic'] .art-tile {
   background: transparent;
+}
+[data-theme='classic'] .art-tile:is(:hover, :focus-visible) {
+  box-shadow: 8px 8px 0 rgba(27, 25, 22, 0.14);
 }
 
 /* Home's wall and gaming card, on paper: square corners, ink rules, serif. */
@@ -808,7 +776,7 @@ html[data-theme='retro'] {
 
 /* --- type: one mono face, bold for headings */
 [data-theme='retro'] :is(h1, h2, h3, .row-name, .next-name, .number b, .result b, .thesis-text, .contact-title,
-    .nav-brand, .nav-sheet-label, .hobby-tabs b, .gaming-stats b, .agent-id b, .agent-empty h3, .agent-side-head,
+    .nav-brand, .nav-sheet-label, .hobby-next b, .gaming-stats b, .agent-id b, .agent-empty h3, .agent-side-head,
     .steps b, .loop-word, .contact-mail) {
   font-family: var(--display);
   font-weight: 700;
@@ -1106,7 +1074,7 @@ html[data-theme='retro'] {
   color: var(--gold);
 }
 
-[data-theme='retro'] :is(.chip, .ask-chips button, .filters button, .hobby-tabs a) {
+[data-theme='retro'] :is(.chip, .ask-chips button, .filters button, .hobby-next a) {
   border-radius: 0;
   border: 0;
   box-shadow: var(--px);
@@ -1141,7 +1109,7 @@ html[data-theme='retro'] {
   color: var(--ink);
   box-shadow: var(--px-on);
 }
-[data-theme='retro'] :is(.ask-chips button, .hobby-tabs a):hover {
+[data-theme='retro'] :is(.ask-chips button, .hobby-next a):hover {
   box-shadow: var(--px-on);
   color: var(--signal);
   transform: none;
@@ -1202,12 +1170,22 @@ html[data-theme='retro'] {
 }
 
 /* --- pictures */
-[data-theme='retro'] :is(.masonry-item, .video-thumb) {
+[data-theme='retro'] .video-thumb {
   border-radius: 0;
   box-shadow: var(--px);
   margin: 3px;
 }
-[data-theme='retro'] :is(.masonry-item, .video-thumb, .wall-item, .beyond-clip-thumb) img {
+/* The gallery in pixels: hard edges, and tiles that step into place like an old console's sprites. */
+[data-theme='retro'] .art-tile {
+  border-radius: 0;
+  box-shadow: var(--px);
+  transition-timing-function: steps(6), steps(6), ease, ease;
+}
+[data-theme='retro'] .art-tile:is(:hover, :focus-visible) {
+  box-shadow: var(--px-on);
+}
+[data-theme='retro'] .video {
+  transition-timing-function: steps(6), steps(6);
 }
 [data-theme='retro'] :is(.wall-item, .beyond-clip-thumb, .beyond-clip-thumb i, .beyond-play) {
   border-radius: 0;
