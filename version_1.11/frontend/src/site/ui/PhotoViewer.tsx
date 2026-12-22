@@ -262,6 +262,12 @@ export function PhotoViewer({ photos, index, onIndex, onClose, noReferrer }: Pro
           <button type="button" onClick={() => zoomTo(view.current.s * STEP)} disabled={zoom >= maxZoom.current - 0.01} aria-label="Zoom in">
             <Icon name="plus" size={18} />
           </button>
+          {/* The site's own pictures download as they are; others open on their site. */}
+          {photo.src.startsWith('/') && (
+            <a href={photo.src} download={(photo.title ?? 'picture').replace(/[^\w-]+/g, '-').toLowerCase() + '.webp'} aria-label="Download the full picture" title="Download the full picture">
+              <Icon name="download" size={17} />
+            </a>
+          )}
           <a href={photo.src} target="_blank" rel="noreferrer" aria-label="Open the original" title="Open the original">
             <Icon name="external" size={17} />
           </a>

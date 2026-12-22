@@ -3,7 +3,7 @@
 import type { ChatListItem, ChatThread, Visit, VisitStep } from '../conversations';
 import { dayOf } from '../../lib/util';
 import { pageLabel } from '../../rollup/vocab';
-import { SECTIONS } from '../sections';
+import { SECTION_GROUPS, SECTION_TITLES, SECTIONS } from '../sections';
 import { duration, e, fmt, markdown, nl2br, outcomeClass, path, qs } from '../helpers';
 import { SELF } from './layout';
 
@@ -187,6 +187,8 @@ export function contentView(
   offset: number,
   error: string | null,
   publish: { on: boolean; last: { last_run: number; detail: string } | null } = { on: false, last: null },
+  /** The site's file changed outside the admin since its last Sync live (content.ts siteChanged). */
+  changed: { unsynced: boolean } | null = null,
 ): string {
   let out = `<header class="head"><div><h1>Content</h1><p class="muted">Everything the site shows comes from <code>portfolio.json</code>. Every save keeps the previous version.
     ${saved ? 'Last saved here ' + e(fmt(saved, 'j M Y, H:i', offset)) + '.' : 'Not edited here yet: the copy built into the site is live.'}</p></div>
@@ -198,28 +200,77 @@ export function contentView(
         }.</div>`
       : '<div class="banner warn">Saves are kept here; <b>Sync live</b> needs the secret GITHUB_TOKEN to publish them to the site (see the README).</div>'
   }`;
-  if (error || !portfolio) return out + `<div class="banner error">${e(error ?? 'portfolio.json could not be read.')}</div>`;
-  const value = portfolio[section];
-  const isList = Array.isArray(value);
-  out += '<div class="content"><nav class="sections" aria-label="Sections">';
-  for (const [name] of Object.entries(SECTIONS)) {
-    if (!(name in portfolio)) continue;
-    const v = portfolio[name];
-    out += `<a href="${SELF}?view=content&amp;section=${e(name)}" class="${name === section ? 'is-on' : ''}"><b>${e(cap(name.replace(/_/g, ' ')))}</b>${Array.isArray(v) ? `<small>${v.length}</small>` : ''}</a>`;
+  if (changed) {
+    out += `<form class="banner warn" method="post" action="${SELF}?view=content"><input type="hidden" name="action" value="take_site" /><input type="hidden" name="csrf" value="${e(csrf)}" />
+      <b>The site's <code>portfolio.json</code> has changed outside the admin</b> since your last Sync live (a commit to the repository). The editor below shows the admin's saved copy, which doesn't have those changes, so Sync live is held back: it would undo them.
+      ${changed.unsynced ? 'You also have saves here that were never synced; they stay under Earlier versions to copy back from.' : ''}
+      <button type="submit" class="button primary">Use the site's version</button></form>`;
   }
-  out += `</nav><form class="editor card" method="post" action="${SELF}?view=content&amp;section=${e(section)}" id="editor" data-list="${isList ? '1' : '0'}">
-    <input type="hidden" name="action" value="save_section" /><input type="hidden" name="csrf" value="${e(csrf)}" /><input type="hidden" name="section" value="${e(section)}" />
-    <div class="card-head"><div><h2>${e(cap(section.replace(/_/g, ' ')))}</h2><p class="muted">${e(SECTIONS[section] ?? '')}</p></div>
-    <div class="editor-actions"><span class="status" id="status" aria-live="polite"></span><button type="submit" class="button primary">Save</button></div></div>
-    ${draft ? `<p class="banner warn">This is the text you tried to save. Fix it and save again, or <a href="${SELF}?view=content&amp;section=${e(section)}">reload the saved version</a>.</p>` : ''}
-    ${isList ? '<div class="items" id="items"></div><div class="items-foot"><button type="button" class="button" id="add-item">+ Add an item</button><span class="muted">New items start as a copy of the first one, with the text cleared.</span></div>' : ''}
-    <textarea name="json" id="json" class="code ${isList ? 'hidden' : ''}" spellcheck="false" rows="28">${e(json)}</textarea></form></div>`;
+  if (error || !portfolio) return out + `<div class="banner error">${e(error ?? 'portfolio.json could not be read.')}</div>`;
+
+  // The menu: plain headings, friendly names, and how many items a list holds.
+  let menu = '';
+  const listed = new Set<string>();
+  for (const [group, sections] of SECTION_GROUPS) {
+    const links = sections
+      .filter(([name]) => name in portfolio)
+      .map(([name, title]) => {
+        listed.add(name);
+        const v = portfolio[name];
+        return `<a href="${SELF}?view=content&amp;section=${e(name)}" class="${name === section ? 'is-on' : ''}">${e(title)}${Array.isArray(v) ? `<small>${v.length}</small>` : ''}</a>`;
+      })
+      .join('');
+    if (links) menu += `<p>${e(group)}</p>${links}`;
+  }
+  const others = Object.keys(SECTIONS).filter((name) => name in portfolio && !listed.has(name));
+  if (others.length) {
+    menu += '<p>More</p>' + others.map((name) => `<a href="${SELF}?view=content&amp;section=${e(name)}" class="${name === section ? 'is-on' : ''}">${e(cap(name.replace(/_/g, ' ')))}</a>`).join('');
+  }
+
+  // Everything the editor needs, as JSON in the page ("<" escaped so it can't end the script).
+  const data = {
+    section,
+    title: SECTION_TITLES[section] ?? cap(section.replace(/_/g, ' ')),
+    help: SECTIONS[section] ?? '',
+    value: draft ? safeParse(json, portfolio[section]) : portfolio[section],
+    draft,
+    groups: Object.keys(((portfolio.meta as Record<string, unknown> | undefined)?.groups as Record<string, unknown> | undefined) ?? {}),
+    slugs: Array.isArray(portfolio.projects) ? (portfolio.projects as { slug?: string }[]).map((p) => p.slug).filter(Boolean) : [],
+    publishing: publish.on,
+  };
+  out += `<div class="cms" id="cms" data-csrf="${e(csrf)}" data-self="${SELF}">
+    <nav class="cms-nav" aria-label="Sections">${menu}</nav>
+    <section class="cms-main card">
+      <div class="cms-bar">
+        <div class="cms-title"><h2>${e(data.title)}</h2><p class="muted">${e(data.help)}</p></div>
+        <div class="cms-actions">
+          <span class="status" id="cms-status" aria-live="polite"></span>
+          <button type="button" class="button" id="cms-mode" title="Edit the raw JSON of this section">Edit as JSON</button>
+          <button type="button" class="button primary" id="cms-save" disabled>Save</button>
+        </div>
+      </div>
+      <div class="cms-problems banner error" id="cms-problems" hidden></div>
+      <div class="cms-form" id="cms-form"><p class="muted">Loading the editor…</p></div>
+      <noscript><p class="banner warn">The editor needs JavaScript. Download the file from the top of the page to edit it by hand.</p></noscript>
+    </section>
+  </div>
+  <template id="cms-sync"><form method="post" action="${SELF}?view=content&amp;section=${e(section)}" class="refresh sync"><input type="hidden" name="action" value="sync_live" /><input type="hidden" name="csrf" value="${e(csrf)}" /><span title="Content saved in the admin that the site and SyncBot don't show yet">Content changes not live yet</span><button type="submit" class="button small primary">Sync live</button></form></template>
+  <script type="application/json" id="cms-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
+  <script src="${SELF}assets/content.js" defer></script>`;
   if (history.length) {
-    out += `<section class="card wide"><div class="card-head"><h2>Earlier versions</h2><span class="sub">portfolio.json as it was before each save</span></div><div class="chips">${history
+    out += `<section class="card wide"><div class="card-head"><h2>Earlier versions</h2><span class="sub">portfolio.json as it was before each save: download one to look back or copy from it</span></div><div class="chips">${history
       .map((h) => `<a class="chip" href="${SELF}?download=history&amp;id=${h.id}">${e(fmt(h.saved, 'j M Y, H:i', offset))}</a>`)
       .join('')}</div></section>`;
   }
   return out;
+}
+
+function safeParse(text: string, fallback: unknown): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return fallback;
+  }
 }
 
 /* ------------------------------------------------------------- messages */

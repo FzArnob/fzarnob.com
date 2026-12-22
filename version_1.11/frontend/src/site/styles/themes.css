@@ -1642,3 +1642,109 @@ html[data-theme='retro'] {
   border-color: var(--gold);
   color: var(--gold);
 }
+
+/* Recommendations, on paper: ruled boxes, the quotes set in serif. */
+[data-theme='classic'] .rec {
+  border-radius: 0;
+  border-color: var(--line-2);
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+[data-theme='classic'] .rec:hover {
+  border-color: var(--accent);
+  box-shadow: 8px 8px 0 rgba(27, 25, 22, 0.1);
+  translate: none;
+}
+[data-theme='classic'] .rec-quote {
+  font: italic 17px/1.6 var(--serif);
+  color: var(--text);
+}
+[data-theme='classic'] .recs-edge-dial {
+  border-radius: 0;
+  background: var(--night);
+  border: 1px solid var(--text);
+  box-shadow: 4px 4px 0 rgba(27, 25, 22, 0.12);
+}
+[data-theme='classic'] .recs-edge-dial::after {
+  display: none;
+}
+[data-theme='classic'] .rec.is-active {
+  border-color: var(--text);
+  box-shadow: 8px 8px 0 rgba(27, 25, 22, 0.12);
+}
+[data-theme='classic'] .rec:hover::before {
+  display: none;
+}
+[data-theme='classic'] .recs-dots button {
+  border-radius: 0;
+}
+[data-theme='classic'] .recs-dots button.is-on {
+  background: var(--text);
+}
+[data-theme='classic'] .rec-dialog-card {
+  border-radius: 0;
+  border-color: var(--text);
+  background: var(--night);
+  box-shadow: 10px 10px 0 rgba(27, 25, 22, 0.14);
+}
+[data-theme='classic'] .rec-close {
+  border-radius: 0;
+}
+[data-theme='classic'] .rec-dialog-text {
+  font: italic 18px/1.7 var(--serif);
+}
+
+/* Recommendations in pixels: hard boxes, a typed look. */
+[data-theme='retro'] .rec {
+  border: 0;
+  border-radius: 0;
+  background: var(--surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--px);
+}
+[data-theme='retro'] .rec:hover {
+  box-shadow: var(--px-on);
+  translate: none;
+}
+[data-theme='retro'] .rec.is-active {
+  box-shadow: var(--px-on);
+}
+[data-theme='retro'] .recs-dots button {
+  border-radius: 0;
+}
+[data-theme='retro'] .recs-dots button.is-on {
+  background: var(--gold);
+}
+[data-theme='retro'] .rec {
+  transition-timing-function: steps(4);
+}
+[data-theme='retro'] .rec-who b {
+  font-family: var(--display);
+  color: var(--gold);
+}
+[data-theme='retro'] :is(.rec-avatar, .rec-close, .rec-dialog-card) {
+  border-radius: 0;
+}
+[data-theme='retro'] .rec-avatar {
+  border-radius: 0;
+  box-shadow: var(--px);
+  color: var(--sky, var(--signal));
+}
+[data-theme='retro'] .recs-edge-dial {
+  border: 0;
+  border-radius: 0;
+  box-shadow: var(--px);
+}
+[data-theme='retro'] .recs-edge-dial::after {
+  display: none;
+}
+[data-theme='retro'] .recs-edge:hover .recs-edge-dial {
+  box-shadow: var(--px-on);
+}
+[data-theme='retro'] .rec-dialog-card {
+  border: 0;
+  box-shadow: var(--px);
+}

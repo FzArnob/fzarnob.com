@@ -7,11 +7,12 @@ import type { Env } from '../env';
 import { num, offsetMinutes } from '../env';
 import { clientIp, html, json, redirect } from '../lib/http';
 import { dayOf } from '../lib/util';
-import { contentSaved, loadContent, markPublished, unpublished, writeContent } from '../content';
+import { contentSaved, loadContent, markPublished, siteChanged, takeSiteCopy, unpublished, writeContent } from '../content';
 import { configured as discordConfigured, retryWaiting, test as testDiscord } from '../discord';
 import { refreshGaming } from '../gaming';
 import { done as jobDone } from '../jobs';
-import { publishContent, publishing } from '../publish';
+import { mediaPath, publishContent, publishFiles, publishing } from '../publish';
+import { markMediaPublished, readMedia, storeMedia, waitingCount, waitingFor } from '../media';
 import { archive, archiveNumbers, dbSize, dropMonth, forgetParts, limitOf, parts } from '../archive';
 import { monthOf } from '../lib/util';
 import { rebuild, rollupStatus, rollupWork, startRun, type RollupStatus } from '../rollup/rollup';
@@ -79,6 +80,17 @@ export async function handleAdmin(request: Request, env: Env, ctx: ExecutionCont
 async function get(request: Request, env: Env, ctx: ExecutionContext, session: auth.Session, flash: Flash | null): Promise<Response> {
   const url = new URL(request.url);
   const offset = offsetMinutes(env);
+
+  // A picture uploaded here, before Sync live has made it a file of the site.
+  const media = url.searchParams.get('media');
+  if (media !== null) {
+    const bytes = await readMedia(env, media);
+    if (bytes) return new Response(bytes.slice().buffer as ArrayBuffer, { headers: { 'Content-Type': 'image/webp', 'Cache-Control': 'private, max-age=86400' } });
+    return redirect('/media/' + encodeURIComponent(media));
+  }
+  // A picture from elsewhere (Flickr...), fetched for the editor so it can be made ready and copied onto the site.
+  const remote = url.searchParams.get('fetch');
+  if (remote !== null) return fetchPicture(remote);
 
   const download = url.searchParams.get('download');
   if (download === 'portfolio') {
@@ -231,7 +243,8 @@ async function contentPage(env: Env, session: auth.Session, sectionParam: string
   const saved = await contentSaved(env, 'portfolio');
   const history = (await env.A1.prepare("SELECT id, saved FROM content_history WHERE key = 'portfolio' ORDER BY id DESC LIMIT 10").all<{ id: number; saved: number }>()).results;
   const last = await env.DB.prepare("SELECT last_run, detail FROM jobs WHERE name = 'publish'").first<{ last_run: number; detail: string }>();
-  return contentView(portfolio, section, json, draft !== null, session.csrf, saved, history, offset, loadError, { on: publishing(env), last });
+  const changed = await siteChanged(env);
+  return contentView(portfolio, section, json, draft !== null, session.csrf, saved, history, offset, loadError, { on: publishing(env), last }, changed && { unsynced: changed.unsynced });
 }
 
 /* ----------------------------------------------------------------- POST */
@@ -255,6 +268,20 @@ async function post(request: Request, env: Env, ctx: ExecutionContext, session: 
     }
   }
 
+  if (action === 'upload_media') {
+    if (!session || !auth.checkCsrf(session, token)) return json({ error: 'Your session expired. Reload the page.' }, 403);
+    const stored: string[] = [];
+    for (const [key, value] of form.entries()) {
+      if (key !== 'file' || typeof value === 'string') continue;
+      const file = value as File;
+      const error = await storeMedia(env, file.name, new Uint8Array(await file.arrayBuffer()));
+      if (error) return json({ error }, 400);
+      stored.push(file.name);
+    }
+    if (!stored.length) return json({ error: 'No picture came with the upload.' }, 400);
+    return json({ stored });
+  }
+
   if (!session) return redirect(SELF);
   const back = SELF + (url.search || '');
   if (!auth.checkCsrf(session, token)) {
@@ -266,6 +293,8 @@ async function post(request: Request, env: Env, ctx: ExecutionContext, session: 
     const section = String(form.get('section') ?? '');
     const raw = String(form.get('json') ?? '');
     const offset = offsetMinutes(env);
+    // The content editor saves in the background and wants a short answer.
+    const ajax = form.get('ajax') === '1';
     const again = async (flash: Flash) => {
       const page: Page = { view: 'content', csrf: session.csrf, offset, flash, status: null, counts: { conversations: null, messages: null } };
       return html(layout(page, await contentPage(env, session, section, raw, offset)), 422);
@@ -280,6 +309,7 @@ async function post(request: Request, env: Env, ctx: ExecutionContext, session: 
         return again({ type: 'error', message: 'Not saved: that is not valid JSON: ' + String(e instanceof Error ? e.message : e) + '.' });
       }
       const problems = validateSection(section, value, doc);
+      if (ajax && problems.length) return json({ error: 'Not saved.', problems }, 422);
       if (problems.length) return again({ type: 'error', message: 'Not saved.', list: problems });
       doc[section] = value;
       if (doc.meta && typeof doc.meta === 'object') (doc.meta as Record<string, unknown>).updated = dayOf(Date.now(), offset);
@@ -287,11 +317,13 @@ async function post(request: Request, env: Env, ctx: ExecutionContext, session: 
       await writeContent(env, 'portfolio', text, true, url.origin);
       await writeContent(env, 'vocab', JSON.stringify(vocabFrom(doc)), false);
       forgetVocab();
+      if (ajax) return json({ ok: true, saved: Date.now(), unsynced: true, pictures: await waitingCount(env, text) });
       return say(
         { type: 'success', message: `Saved "${section}". Press Sync live (in the side bar) when you want the site and SyncBot to show it; the previous version is kept under Earlier versions.` },
         SELF + '?view=content&section=' + encodeURIComponent(section),
       );
     } catch (e) {
+      if (ajax) return json({ error: 'Not saved: ' + String(e instanceof Error ? e.message : e) }, 500);
       return again({ type: 'error', message: 'Not saved: ' + String(e instanceof Error ? e.message : e) });
     }
   }
@@ -299,10 +331,38 @@ async function post(request: Request, env: Env, ctx: ExecutionContext, session: 
     const result = await testDiscord(env);
     return say({ type: result.ok ? 'success' : 'error', message: 'Discord: ' + result.detail }, SELF + '?view=messages');
   }
+  if (action === 'take_site') {
+    // The site's file changed outside the admin: it becomes the saved copy.
+    const changed = await siteChanged(env);
+    if (!changed) return say({ type: 'success', message: 'The admin already has the site\'s version: nothing to take.' }, SELF + '?view=content');
+    await takeSiteCopy(env, changed.text, url.origin);
+    await writeContent(env, 'vocab', JSON.stringify(vocabFrom(JSON.parse(changed.text) as Record<string, unknown>)), false);
+    forgetVocab();
+    return say(
+      { type: 'success', message: 'The editor now has the site\'s version. The copy it replaced is kept under Earlier versions, to copy any unsynced edits back from.' },
+      SELF + '?view=content',
+    );
+  }
   if (action === 'sync_live') {
+    // Publishing the saved copy whole would undo a change made to the site's file outside the admin.
+    if (await siteChanged(env)) {
+      return say(
+        { type: 'error', message: 'Not synced: the site\'s portfolio.json changed outside the admin since the last Sync live, and syncing would undo that. Open Content and choose "Use the site\'s version" first.' },
+        SELF + '?view=content',
+      );
+    }
     // The saved content becomes the site's static file: a commit, which the build publishes.
     const text = await loadContent(env, 'portfolio');
-    const published = await publishContent(env, text, 'Content updated in the admin');
+    // New pictures go in the same commit as the content that shows them.
+    const pictures = await waitingFor(env, text);
+    const published = pictures.length
+      ? await publishFiles(
+          env,
+          [{ path: env.GITHUB_CONTENT_PATH || 'version_1.11/data/portfolio.json', text }, ...pictures.map((p) => ({ path: mediaPath(env, p.name), bytes: p.body }))],
+          `Content updated in the admin, with ${pictures.length} picture file${pictures.length === 1 ? '' : 's'}`,
+        )
+      : await publishContent(env, text, 'Content updated in the admin');
+    if (published.ok) await markMediaPublished(env, pictures.map((p) => p.name));
     await jobDone(env, 'publish', Date.now(), (published.ok ? 'ok: ' : 'failed: ') + published.detail + (published.url ? ' ' + published.url : ''));
     if (published.ok) {
       await markPublished(env, published.detail);
@@ -384,4 +444,26 @@ async function login(request: Request, env: Env, form: FormData, token: string):
     .bind(ip, locked ? 0 : count, locked ? now + auth.LOCKOUT_MS : 0)
     .run();
   return fail(locked ? `Too many attempts. Locked for ${auth.LOCKOUT_MS / 60_000} minutes.` : `Incorrect password. ${auth.MAX_ATTEMPTS - count} attempt(s) left.`);
+}
+
+/** Fetches a picture from elsewhere for the editor (https only, pictures only, at most 25 MB). */
+async function fetchPicture(address: string): Promise<Response> {
+  let target: URL;
+  try {
+    target = new URL(address);
+  } catch {
+    return new Response('Not a web address.', { status: 400 });
+  }
+  if (target.protocol !== 'https:') return new Response('Only https pictures.', { status: 400 });
+  try {
+    const response = await fetch(target.toString(), { headers: { Accept: 'image/*' }, redirect: 'follow' });
+    const type = response.headers.get('Content-Type') ?? '';
+    if (!response.ok) return new Response(`The picture's site answered ${response.status}.`, { status: 502 });
+    if (!type.startsWith('image/')) return new Response('That address is not a picture.', { status: 415 });
+    const size = Number(response.headers.get('Content-Length') ?? 0);
+    if (size > 25_000_000) return new Response('The picture is larger than 25 MB.', { status: 413 });
+    return new Response(response.body, { headers: { 'Content-Type': type, 'Cache-Control': 'private, max-age=3600' } });
+  } catch (error) {
+    return new Response('The picture could not be fetched: ' + String(error instanceof Error ? error.message : error), { status: 502 });
+  }
 }

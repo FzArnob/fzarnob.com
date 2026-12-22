@@ -8,6 +8,7 @@ import { track } from '../track';
 import { Icon } from '../ui/Icons';
 import { usePage } from '../ui/Layout';
 import { StageFrame } from '../ui/StageFrame';
+import { picture } from '../media';
 import { useResumeDownload } from '../resume/useResume';
 
 /* ------------------------------------------------------------- tool cloud */
@@ -248,14 +249,14 @@ export function AboutPage() {
   usePage(root, { title: `About · ${person.display_name}`, page: 'ABOUT' });
   // His portrait, drawn by the particles in the open space beside the story:
   // held still, facing the reader, until the story has scrolled away.
-  usePictureScene(intro, 'portrait', `/${person.photo}`, () => portraitPose(intro.current));
+  usePictureScene(intro, 'portrait', picture(person.photo).src, () => portraitPose(intro.current));
   // A resized window moves the gap: the face follows it while it is showing.
   useEffect(() => {
     let timer = 0;
     const onResize = () => {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        if (stage.pose?.shape === 'logo:portrait') stage.goPicture('portrait', `/${person.photo}`, portraitPose(intro.current));
+        if (stage.pose?.shape === 'logo:portrait') stage.goPicture('portrait', picture(person.photo).src, portraitPose(intro.current));
       }, 250);
     };
     window.addEventListener('resize', onResize);
@@ -285,7 +286,7 @@ export function AboutPage() {
           <h1 data-split="chars">Hi, I'm {person.first_name}.</h1>
           <p className="lede" data-reveal>{pos.intro}</p>
           <StageFrame
-            show={{ picture: `/${person.photo}`, name: 'portrait', spin: 0, scrollTurn: 0.35, flow: 'down', scale: 1.05 }}
+            show={{ picture: picture(person.photo).src, name: 'portrait', spin: 0, scrollTurn: 0.35, flow: 'down', scale: 1.05 }}
             label={`${person.first_name}, in particles`}
           />
         </header>

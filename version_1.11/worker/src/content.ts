@@ -64,6 +64,56 @@ export async function loadContent(env: Env, key: ContentKey): Promise<string> {
   return row ? row.json : builtIn(env, key);
 }
 
+function etagOf(text: string): Promise<string> {
+  return sha256Hex(text).then((hex) => '"' + hex.slice(0, 20) + '"');
+}
+
+/** How long after a Sync live the build may still be publishing it, so the site's file is legitimately older. */
+const PUBLISH_GRACE = 20 * 60 * 1000;
+
+/**
+ * Whether the site's portfolio.json has moved on without the admin: changed by
+ * a commit made outside it (a hand edit in the repository) since its last Sync
+ * live. The admin edits its own saved copy, and Sync live publishes that copy
+ * whole, so in that case a save and Sync live would quietly undo the commit.
+ *
+ * Told apart from the admin's own unsynced saves by the fingerprint of what it
+ * last published: the site's file still matching that means nothing changed
+ * behind its back. Null when the two agree, when the admin has never published
+ * (nothing to compare with), or just after a Sync live while the build runs.
+ */
+export async function siteChanged(env: Env): Promise<{ text: string; unsynced: boolean } | null> {
+  const saved = await readContentRow(env, 'portfolio');
+  const published = await readContentRow(env, 'published');
+  if (!saved || !published) return null;
+  let last: { etag?: string; at?: number };
+  try {
+    last = JSON.parse(published.json) as { etag?: string; at?: number };
+  } catch {
+    return null;
+  }
+  if (!last.etag || Date.now() - (last.at ?? 0) < PUBLISH_GRACE) return null;
+  let text: string;
+  try {
+    text = await builtIn(env, 'portfolio');
+  } catch {
+    return null;
+  }
+  const site = await etagOf(text);
+  if (site === last.etag || site === saved.etag) return null;
+  return { text, unsynced: saved.etag !== last.etag };
+}
+
+/**
+ * Makes the site's file the admin's saved copy, marked as published (it is
+ * what the site shows). The copy it replaces is kept under Earlier versions.
+ */
+export async function takeSiteCopy(env: Env, text: string, cacheBase: string): Promise<void> {
+  JSON.parse(text); // must be JSON before it replaces anything
+  await writeContent(env, 'portfolio', text, true, cacheBase);
+  await markPublished(env, 'taken from the site');
+}
+
 /** Whether the file has been saved in the admin (false: the built-in copy is live). */
 export async function contentSaved(env: Env, key: ContentKey): Promise<number | null> {
   const row = await env.A1.prepare('SELECT updated FROM content WHERE key = ?').bind(key).first<{ updated: number }>();

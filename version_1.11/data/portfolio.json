@@ -3942,7 +3942,148 @@
     }
   },
   "ideas": [],
-  "testimonials": [],
+  "testimonials": [
+    {
+      "quote": "For three and a half years, I have been Farhan's direct manager at BJIT across four projects: PockeTalk Console, PockeTalk Backoffice, ShinEtsu-CBS, and ShinEtsu-PAT, and we still work together today. I must say, he is my best choice whenever a challenging problem comes up.\n\nFarhan is a skilled Spring Boot developer and a sharp analyser. His way of thinking, analysing problems, and finding the right resolution always impresses me. On ShinEtsu-CBS he resolved many critical issues in our ReactJS front end, from UI toolbar problems to complex report formats and data-related bugs, and he stayed calm under pressure while doing it. He has also built Claude-powered automations that reduce manual work and help the team deliver faster.\n\nHe is reliable, hard-working, and dedicated, and he's a team player whom everyone enjoys working with. With his technical depth and growing expertise in AI, I'm confident Farhan will make an excellent tech lead. I recommend him highly and wish him every success ahead.",
+      "name": "Liton Miah",
+      "role": "Senior Technical Project Manager at BJIT",
+      "relation": "Managed Farhan directly",
+      "date": "2026-12-11",
+      "photo": "/media/people/liton-miah.webp",
+      "url": "https://www.linkedin.com/in/liton-miah/details/recommendations/?detailScreenTabIndex=1",
+      "featured": true
+    },
+    {
+      "quote": "Farhan worked directly to me for more than three years, and I was always very happy to have him on my team.\n\nHe is a good engineer with strong technical knowledge. What stands out most is his problem-solving. When a difficult issue came up, he would dig into it, find the real cause and come back with a solid solution. He is confident in his solutions, and that confidence comes from careful thinking and hard work.\n\nAs his lead, I could fully trust his ability. When I gave Farhan a task, I knew it would be done properly, and I did not need to check on him all the time. He works hard and takes his responsibilities seriously.\n\nFarhan is also a good listener. He takes the time to understand requirements and feedback before he starts, which is a big reason his work is so reliable. He is easy to work with and a valuable member of any team.\n\nI highly recommend Farhan to any team looking for a skilled, hardworking and trustworthy engineer.",
+      "name": "Enamul Hasan",
+      "role": "Principal Software Engineer at BJIT",
+      "relation": "Managed Farhan directly",
+      "date": "2026-12-14",
+      "photo": "/media/people/enamul-hasan-a41644a8.webp",
+      "url": "https://www.linkedin.com/in/enamul-hasan-a41644a8/details/recommendations/?detailScreenTabIndex=1",
+      "featured": true
+    },
+    {
+      "quote": "I had the pleasure of working with Md. Farhan Zaman at BJIT, where I saw him operate as a Senior Software Engineer and Solution Architect. He is technically strong across backend engineering with Spring Boot and applied AI, including LLMs, RAG, and agentic workflows.\n\nFarhan has a talent for turning complex problems into clear, practical architecture. He is quick to share what he knows, and he makes the people around him better engineers. His Claude-powered automations show how he finds new ways to cut manual work and deliver real value.\n\nHe is reliable, approachable, and a great teammate. I learned a lot from working with him and highly recommend him to any team looking for a solution architect or AI engineer.",
+      "name": "Snigdho Dip Howlader",
+      "role": "Full-Stack Engineer",
+      "relation": "Worked on the same team",
+      "date": "2026-12-10",
+      "photo": "/media/people/snigdho-howlader.webp",
+      "url": "https://www.linkedin.com/in/snigdho-howlader/details/recommendations/?detailScreenTabIndex=1",
+      "featured": true
+    },
+    {
+      "quote": "I've had the privilege of working alongside Farhan as a teammate at BJIT for the past two and a half years, and he has been one of the best engineers I've worked with.\n\nWorking with him every day, I've seen how well he connects big-picture architecture with hands-on engineering. He designs backend systems in Python and Java with real care for scalability and maintainability, and he's just as comfortable deep in the code. On the AI side, he has built RAG pipelines, agentic workflows and computer vision solutions that hold up in production, not only in demos.\n\nWhat stood out to me most were his Claude-powered automations. He has a knack for spotting a slow, repetitive process and rebuilding it with LLMs, and some of his automations cut manual work by up to 80%. Our whole team benefited from that, not just the projects he owned.\n\nAs a teammate, Farhan is the person you want next to you. He's always willing to pair on a tricky problem, his code reviews are thoughtful and constructive, and he shares what he learns freely. A lot of what I know about LLMs and agentic systems I picked up from working with him. He stays calm under pressure, keeps his commitments and makes the people around him better.\n\nI'd recommend Farhan without hesitation to any team looking for a senior engineer who is technically excellent, ahead of the curve on AI and a great person to work with.",
+      "name": "Sarman Khurshid",
+      "role": "Software Engineer at BJIT",
+      "relation": "Worked on the same team",
+      "date": "2026-12-14",
+      "photo": "/media/people/sarman-khurshid-a620b0207.webp",
+      "url": "https://www.linkedin.com/in/sarman-khurshid-a620b0207/details/recommendations/?detailScreenTabIndex=1",
+      "featured": true
+    },
+    {
+      "quote": "I had the pleasure of working with Md. Farhan Zaman at BJIT Limited, where we were part of the same project. It was truly a great experience working alongside him.\n\nFarhan is an exceptionally talented Senior Software Engineer with strong technical expertise and an outstanding sense of ownership. One quality I particularly admire about him is the way he takes ownership of his responsibilities, proactively handles challenges, and remains committed to delivering quality work.\n\nBeyond his technical capabilities, he is also a great colleague and a wonderful person to collaborate with. I genuinely enjoyed working with him and always appreciated his professionalism, dedication, and collaborative mindset.\n\nI truly cherish the experience of working with him and wish him all the very best in his future endeavors. I'm confident that he has a bright future ahead!",
+      "name": "Muftain Ahmed Joy",
+      "role": "Software QA Engineer at BJIT",
+      "relation": "Worked with Farhan on another team",
+      "date": "2026-12-13",
+      "photo": "/media/people/muftain1610.webp",
+      "url": "https://www.linkedin.com/in/muftain1610/details/recommendations/?detailScreenTabIndex=1",
+      "featured": false
+    },
+    {
+      "quote": "I had the pleasure of working with Md. Farhan Zaman at BJIT and was impressed by his technical expertise, innovative mindset, and passion for software engineering. His experience in Java, Python, backend development, and AI-driven solutions reflects his ability to work across diverse areas of technology.\n\nI particularly appreciate his problem-solving approach and his ability to leverage modern AI tools to build practical, impactful solutions. His technical vision, dedication, and continuous drive to explore new technologies make him a valuable asset to any team. I wish him continued success in his professional journey.",
+      "name": "Fahad Md Kamal",
+      "role": "Senior Software Engineer",
+      "relation": "Worked with Farhan on another team",
+      "date": "2026-12-11",
+      "photo": "/media/people/fahadmdkamal.webp",
+      "url": "https://www.linkedin.com/in/fahadmdkamal/details/recommendations/?detailScreenTabIndex=1",
+      "featured": false
+    },
+    {
+      "quote": "Few engineers bring the kind of relentless obsession with problem-solving that Farhan bhai demonstrated while we worked on the same team. Whenever our project hit a critical bottleneck or high-pressure moment, his intense focus and ownership pulled things back from the brink and restored stability.\n\nBeyond his strong technical abilities, his communication skills are equally impressive—he handled direct client interactions seamlessly while owning some of the most complex modules in our architecture. Unbound by any single framework, he adapts rapidly to new languages, diagnosing root causes to ship optimized, reliable features. Any team across any business domain needing a resilient problem-solver who thrives under pressure would be lucky to have him.",
+      "name": "Alauddin Tuhin",
+      "role": "Backend and AI Engineer",
+      "relation": "Worked on the same team",
+      "date": "2026-12-11",
+      "photo": "/media/people/altu.webp",
+      "url": "https://www.linkedin.com/in/altu/details/recommendations/?detailScreenTabIndex=1",
+      "featured": true
+    },
+    {
+      "quote": "I had the pleasure of working with Md Farhan Zaman, and I truly appreciated his technical expertise and professionalism. He has strong knowledge of Java, Spring Boot, AWS, and Kafka, and consistently demonstrates excellent problem-solving skills. Farhan Zaman is a dedicated, collaborative, and talented engineer. I would highly recommend him to any team looking for a skilled software engineer.",
+      "name": "Riazul Haque Rana",
+      "role": "Senior Software Engineer",
+      "relation": "Farhan was the more senior engineer",
+      "date": "2026-12-11",
+      "photo": "/media/people/riazul-haque-rana-956b111b8.webp",
+      "url": "https://www.linkedin.com/in/riazul-haque-rana-956b111b8/details/recommendations/?detailScreenTabIndex=1",
+      "featured": false
+    },
+    {
+      "quote": "I had the pleasure of working with him for over a year at BJIT. I can confidently say he is a highly skilled and technically strong software engineer. He is also a great mentor, and I have learned a lot from him throughout our time working together. His willingness to share knowledge and his collaborative approach make him an excellent colleague. I truly enjoyed working with him and would highly recommend him as a talented and dependable team member.",
+      "name": "Prato Dewan",
+      "role": "Software Engineer at BJIT",
+      "relation": "Farhan was the more senior engineer",
+      "date": "2026-12-10",
+      "photo": "/media/people/dewan-997319207.webp",
+      "url": "https://www.linkedin.com/in/dewan-997319207/details/recommendations/?detailScreenTabIndex=1",
+      "featured": false
+    },
+    {
+      "quote": "I had the pleasure of working with him, and it was a great experience collaborating with such a skilled and dedicated Senior Software Developer.\n\nHe has strong technical expertise, excellent problem-solving skills, and a deep understanding of software development practices. Beyond his technical abilities, he is always willing to share knowledge, support teammates, and contribute to finding effective solutions to challenging problems.\n\nHis professionalism, collaborative mindset, and commitment to delivering quality work make him a valuable asset to any team. I truly appreciate the opportunity to have worked with him and would highly recommend him to any organization looking for an experienced and dependable software development professional.",
+      "name": "Shomnath Pramanik",
+      "role": "Software QA Analyst at BJIT",
+      "relation": "Worked on the same team",
+      "date": "2026-12-10",
+      "photo": "/media/people/shomnathsomu.webp",
+      "url": "https://www.linkedin.com/in/shomnathsomu/details/recommendations/?detailScreenTabIndex=1",
+      "featured": false
+    },
+    {
+      "quote": "I have had the pleasure of working with Farhan at BJIT. He is a talented and dedicated software engineer with strong technical expertise and a passion for continuous learning.\n\nHis knowledge of backend development, solution architecture, and AI technologies, particularly LLMs, RAG, and agentic workflows, makes him a versatile engineering professional.\n\nI appreciate his enthusiasm for exploring emerging technologies and applying them to solve real-world problems. His commitment to professional growth and innovation is admirable.\n\nI would highly recommend Farhan to any organization looking for a skilled, forward-thinking, and dedicated software engineer.",
+      "name": "Amir Hamza",
+      "role": "Principal Software Engineer",
+      "relation": "Senior to Farhan",
+      "date": "2026-12-10",
+      "photo": "/media/people/amir-hamza-8909a06a.webp",
+      "url": "https://www.linkedin.com/in/amir-hamza-8909a06a/details/recommendations/?detailScreenTabIndex=1",
+      "featured": true
+    },
+    {
+      "quote": "I had the pleasure of working closely with Md. Farhan Zaman and can confidently say that he is a talented, dedicated, and dependable software engineer.\n\nFarhan has a strong engineering mindset and the ability to approach complex technical challenges with a practical, solution-oriented attitude. He demonstrates good technical judgment, takes ownership of his responsibilities, and consistently strives to deliver high-quality software solutions. His ability to analyze problems, understand requirements, and make sound technical decisions makes him a valuable member of any engineering team.\n\nBeyond his technical capabilities, I particularly appreciate his willingness to learn, adaptability to new technologies, and collaborative attitude. He is approachable, respectful, and always maintains a positive working relationship with his teammates.\n\nFarhan is someone you can rely on not only for his technical contributions but also for his commitment, professionalism, and sense of responsibility. I truly enjoyed working with him and would highly recommend him to any organization looking for a capable and reliable software engineering professional.\n\nWishing him all the very best in his future endeavors!",
+      "name": "Md. Aktaruzzaman Rakib",
+      "role": "Principal Software Engineer and Software Architect",
+      "relation": "Managed Farhan directly",
+      "date": "2026-12-10",
+      "photo": "/media/people/aktterrakib.webp",
+      "url": "https://www.linkedin.com/in/aktterrakib/details/recommendations/?detailScreenTabIndex=1",
+      "featured": true
+    },
+    {
+      "quote": "I've really enjoyed working with Farhan. He's someone I've learned a lot from. When something critical breaks, he stays calm and finds a way through. He knows a lot, but what really sets him apart is his judgement. He's also easy to work with and always willing to help others. If your team needs an engineer you can count on, I'd recommend Farhan without a second thought.",
+      "name": "Mohammad Naimur Rahman",
+      "role": "Software Engineer at BJIT",
+      "relation": "Farhan was the more senior engineer",
+      "date": "2026-12-10",
+      "photo": "/media/people/naimur864.webp",
+      "url": "https://www.linkedin.com/in/naimur864/details/recommendations/?detailScreenTabIndex=1",
+      "featured": true
+    },
+    {
+      "quote": "I had the pleasure of working with Farhan on multiple projects, where we collaborated to solve several complex and challenging problems with his idea.\n\nFarhan is a talented developer with a strong passion for learning and continuous improvement. His technical skills, proactive mindset, and eagerness to take on new challenges make him a valuable asset to any team. What I particularly appreciate about him is his collaborative attitude and willingness to contribute, which create a sense of confidence and trust among team members.\n\nIt was a great experience working alongside him. I highly recommend Farhan and wish him continued success in his professional journey!",
+      "name": "Rejaul Karim",
+      "role": "Senior Software Engineer (Java)",
+      "relation": "Senior to Farhan",
+      "date": "2026-12-10",
+      "photo": "/media/people/rktirtho.webp",
+      "url": "https://www.linkedin.com/in/rktirtho/details/recommendations/?detailScreenTabIndex=1",
+      "featured": false
+    }
+  ],
   "contact": {
     "headline": "Have an idea? Let's build it.",
     "line": "Tell me what you want to make. I usually reply within a day.",

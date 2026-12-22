@@ -68,11 +68,12 @@ flowchart LR
 
 | Feature | What it is | Why it matters |
 | --- | --- | --- |
-| **Seven pages** | **Home** (who Farhan is, focus, career, selected work, way of building, life beyond work, SyncBot, contact; the top bar's **Hobbies** link scrolls to its hobbies section). **Work** (every project, filterable by group). **Case study** for each project (problem, approach, features, AI, architecture, tools, problems solved, media). **About** (career, education, research, certifications, toolbox). **Gallery** (`/gallery`, every artwork) and **Gaming** (`/gaming`, every video), opened from Home's hobbies section. **SyncBot** (the assistant in full screen). Plus a 404 page and redirects from old addresses. | A recruiter or client finds what they need in one or two clicks. |
+| **Seven pages** | **Home** (who Farhan is, what colleagues say, career, focus and way of working, selected work, life beyond work, SyncBot, contact; the top bar's **Hobbies** link scrolls to its hobbies section). **Work** (every project, filterable by group). **Case study** for each project (problem, approach, features, AI, architecture, tools, problems solved, media). **About** (career, education, research, certifications, toolbox). **Gallery** (`/gallery`, every artwork) and **Gaming** (`/gaming`, every video), opened from Home's hobbies section. **SyncBot** (the assistant in full screen). Plus a 404 page and redirects from old addresses. | A recruiter or client finds what they need in one or two clicks. |
 | **Particle shapes** | Thousands of dots form shapes that match the story: the FZ logo, a portrait, a chip, stairs for a career, project logos. Scrolling turns and opens them. On a **computer**, one large shape of 7,200 dots sits behind the whole page. On a **phone**, each section shows its shape in its own frame, with 3,000 dots. | The site is memorable without slowing anything down. |
 | **Ten looks** | One switch changes the whole style. Three complete looks: **Dark** (default), **Classic** (printed magazine), **Retro** (old console). Seven variations: Blueprint, Neon, PCB, Anime, Bauhaus, Aurora, Brutal. Anime has a painted landscape that turns from day to evening as you scroll. | It shows design range, and visitors can pick what is comfortable to read. |
 | **Resume download** | The PDF is built in the visitor's own browser from the same content the site shows. It is laid out so that the software companies use to read resumes can parse it: one column, selectable text, standard section names. | Never out of date, and no server work. |
 | **Hobbies** | Home's hobbies section shows a wall of artwork and the most-watched clips, with buttons to two pages. **Gallery**: every artwork in a masonry wall, filterable by medium, with a full-screen viewer. **Gaming**: every video and short, newest or most watched, refreshed from YouTube daily. Both load as you scroll, each picture rising into place and fading in as it arrives. | It shows the person behind the work, and stays current by itself. |
+| **Recommendations** | Eight LinkedIn recommendations, chosen in the admin, in a carousel: the card in front sits on the left, lit, with each writer's LinkedIn picture and a link to their profile; the row can be swiped, dragged and flung with a mouse, with arrows at the screen edges; a long one opens in full in a popup that scrolls on its own. A button leads to all of them on LinkedIn. | What colleagues say is the strongest proof. |
 | **Contact and comfort** | A contact form that catches robots, limits floods and alerts the owner at once. Smooth scrolling and page transitions. Layouts made for phones, a reduced-motion mode, keyboard focus outlines. A copy of the content is built into the site in case the content file fails. | Everyone can use it on any device, and it fails gently. |
 
 | | On a computer | On a phone |
@@ -115,7 +116,7 @@ The private admin at `/admin/` has four areas:
 | --- | --- |
 | **Overview** | Visitors per day or hour, top pages and case studies, goals, sources, places, devices, busiest times, site speed, errors, looks chosen, SyncBot topics, recent visits. |
 | **Conversations** | Every SyncBot chat in full, with place, device, model and outcome. New chats appear at once. Any visit opens as a timeline of what the visitor did. |
-| **Content** | Edit any part of the site's content, checked before saving, with the last 30 versions kept. **Sync live** publishes; **Refresh gaming** reloads the videos. |
+| **Content** | A friendly editor for every part of the site: text boxes, switches, tags, and cards to open, reorder, copy or remove. Pictures upload by drag and drop, and the editor makes them ready in the browser (a full picture up to 2560 px and copies 480 and 1200 px wide, all WebP). It also chooses which 8 recommendations show on Home. Saves are checked, with the last 30 versions kept. **Sync live** publishes the content and its new pictures in one commit; **Refresh gaming** reloads the videos. If the site's file was changed outside the admin, it says so and offers that version, so nothing is undone by accident. |
 | **Messages and upkeep** | The contact inbox, a test alert, **Refresh now** to total the numbers immediately, and how full each database is. |
 
 Kept private: one account; a signed sign-in cookie that expires after an hour idle; a secret token on every form; five wrong passwords from one network lock sign-in for five minutes.
@@ -129,6 +130,7 @@ A timer wakes the back office every minute and runs whatever is due:
 | Every 2 hours | Turn the raw visit records into the daily counts the dashboard shows. |
 | Every day | Read the YouTube channel; publish a new video list when videos change (weekly for view counts). |
 | Every 10 minutes | Retry any contact alert that failed. |
+| Every hour | Clear uploaded pictures out of the database once the site serves them as files; drop uploads never used after 14 days. |
 | As needed | Merge finished days into months; when storage is nearly full, remove the oldest raw month. Totals are always kept. |
 
 ---
@@ -225,7 +227,7 @@ The totals are already worked out, so each admin page reads only a few small row
 
 ```mermaid
 flowchart LR
-    A["Owner saves<br/>30 versions kept"] --> B["Sync live"] --> C["Git commit<br/>data/portfolio.json"] --> D["Build starts<br/>about a minute"] --> E["New ready-made file"]
+    A["Owner saves<br/>30 versions kept"] --> B["Sync live"] --> C["One git commit<br/>data/portfolio.json<br/>+ new pictures"] --> D["Build starts<br/>about a minute"] --> E["New ready-made file"]
     E --> F["Site: next page load"]
     E --> G["SyncBot: within 5 minutes"]
 ```
@@ -272,6 +274,7 @@ flowchart LR
 ```
 
 - **Unique visitors without a visitor list.** Small groups keep an exact set of short codes. Large ones switch to a fixed-size estimate (a HyperLogLog sketch, about 1.6% error). Sketches combine, so a year comes from twelve monthly ones.
+- **Pictures, light.** Pictures uploaded in the admin become files of the site under `/media/`, with their size in the name (the page reserves their space before they load) and smaller copies beside them. Lists and pages load the 480 or 1200 px copy; only the full-screen viewer and downloads use the full picture.
 - **Places, cheaply.** Region, city, postal code, coordinates, time zone and network are stored as one row each per day, however many different places there are.
 - **Finished months never change,** so each needs backing up only once.
 
@@ -333,7 +336,7 @@ A machine with 1 vCPU and 1 GB of memory runs out of disk long before it runs ou
 
 ```
 version_1.11/
-├── frontend/         the site: React + TypeScript + Vite
+├── frontend/         the site: React + TypeScript + Vite (uploaded pictures in public/media/)
 ├── worker/           the back office: API, admin, totalling, chores (TypeScript)
 ├── syncbot-worker/   SyncBot, the AI assistant
 ├── data/             portfolio.json + gaming_videos.json: the site's content

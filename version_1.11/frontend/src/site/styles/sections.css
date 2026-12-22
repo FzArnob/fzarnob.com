@@ -1457,3 +1457,560 @@ html[data-skin='brutal'] .agent-tag.a3 {
 :is(.timeline > li, .plain-list li):hover :is(h3, b) {
   color: var(--signal);
 }
+
+/* ------------------------------------------------------ recommendations */
+
+/*
+ * LinkedIn recommendations as LinkedIn shows them: who wrote it at the top
+ * (picture, name, headline, how we worked together, linking to their
+ * profile), the words below, cut short with "…see more". A carousel: the
+ * card in front sits on the left, in line with the heading, lit and full
+ * size; the others step back with their distance from it (--k, set as the
+ * row moves); `scale` and `opacity`, not `transform`, so nothing fights the
+ * reveal. The arrows ride on the sides of the card in front. Fingers swipe the row (native
+ * scrolling); a mouse drags and flings it (.is-dragging while it does).
+ */
+.recs h2 {
+  max-width: 18ch;
+}
+.recs {
+  --card: clamp(280px, 26vw, 350px);
+  /* The front card's left edge: the page's text column. */
+  --edge: max(var(--pad), calc((100vw - var(--max)) / 2 + var(--pad)));
+  margin-top: 26px;
+}
+.recs-stage {
+  position: relative;
+}
+.recs-row {
+  position: relative;
+  display: flex;
+  gap: 18px;
+  /* On the right, room for the last card to come to the front. */
+  padding: 22px calc(100% - var(--edge) - var(--card)) 26px var(--edge);
+  scroll-padding-left: var(--edge);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  cursor: grab;
+  /* Cards that have gone by fade out at the left; the row fades into the page at the right. */
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent calc(var(--edge) * 0.35),
+    #000 calc(var(--edge) - 6px),
+    #000 calc(100% - var(--edge) - 60px),
+    transparent calc(100% - var(--edge) * 0.35)
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent calc(var(--edge) * 0.35),
+    #000 calc(var(--edge) - 6px),
+    #000 calc(100% - var(--edge) - 60px),
+    transparent calc(100% - var(--edge) * 0.35)
+  );
+}
+.recs-row::-webkit-scrollbar {
+  display: none;
+}
+.recs-row.is-dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+}
+.recs-row.is-dragging .rec {
+  transition: none;
+}
+.recs-row:focus-visible {
+  outline: none;
+}
+.recs-row:focus-visible .rec.is-active {
+  outline: 2px solid var(--signal);
+  outline-offset: 4px;
+}
+.rec {
+  --k: 1;
+  position: relative;
+  flex: 0 0 var(--card);
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 16px 18px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line-2);
+  /* Nearly solid instead of a blurred pane: the same look, and the particles
+     moving behind no longer make the browser re-blur eight cards every frame. */
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+  scroll-snap-align: start;
+  overflow: hidden;
+  /* What happens in a card stays in it: one card's change doesn't repaint the others. */
+  contain: layout paint style;
+  /* Shrinks toward its left edge, so a card coming to the front snaps exactly onto the text line. */
+  transform-origin: left center;
+  scale: calc(1 - var(--k) * 0.08);
+  opacity: calc(1 - var(--k) * 0.5);
+  transition:
+    scale 0.25s var(--ease),
+    opacity 0.25s var(--ease),
+    border-color 0.4s,
+    box-shadow 0.4s;
+}
+.rec:not(.is-active) {
+  cursor: pointer;
+}
+.rec.is-active {
+  border-color: color-mix(in srgb, var(--signal) 40%, var(--line-2));
+  box-shadow: 0 22px 50px -30px color-mix(in srgb, var(--signal) 70%, transparent);
+}
+/* A soft light that follows the pointer across the card: made only while it is pointed at. */
+.rec:hover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(300px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--signal) 10%, transparent), transparent 70%);
+  pointer-events: none;
+  animation: rec-light 0.4s ease;
+}
+@keyframes rec-light {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Who wrote it, LinkedIn's way. */
+.rec-head {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.rec-head > .rec-li {
+  flex: none;
+  margin-left: auto;
+  margin-top: 2px;
+  border-radius: 4px;
+}
+.rec-author {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+a.rec-author:hover .rec-who b {
+  color: var(--signal-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+a.rec-author:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+.rec-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--signal-soft), var(--accent-soft));
+  font: 600 14px var(--mono);
+  color: var(--text);
+}
+.rec-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.rec-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: 1px;
+}
+.rec-who b {
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--text);
+}
+.rec-who small {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--dim);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.rec-who .rec-rel {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--faint);
+  -webkit-line-clamp: 1;
+}
+
+/* The words: a few lines, then "…see more". */
+.rec-quote {
+  position: relative;
+  margin: 12px 0 0;
+  color: var(--soft);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+.rec-quote p + p {
+  margin-top: 8px;
+}
+.rec-quote.is-cut {
+  max-height: calc(1.55em * 6);
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 66%, transparent);
+  mask-image: linear-gradient(to bottom, #000 66%, transparent);
+}
+.rec-more {
+  position: relative;
+  align-self: flex-end;
+  margin-top: 4px;
+  padding: 2px 0;
+  font: 600 13.5px var(--sans);
+  color: var(--dim);
+}
+.rec-more:hover {
+  color: var(--signal-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/*
+ * Previous and next, at the edges of the screen: over the faded ends of the
+ * row, a frosted dial with a chevron, and who comes up next.
+ */
+.recs-edge {
+  --w: clamp(64px, calc(var(--edge) - 12px), 128px);
+  position: absolute;
+  top: 22px;
+  bottom: 26px;
+  z-index: 2;
+  width: var(--w);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  transition: opacity 0.35s var(--ease);
+}
+.recs-edge.is-prev {
+  left: 0;
+}
+.recs-edge.is-next {
+  right: 0;
+}
+.recs-edge:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+.recs-edge-dial {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1px solid var(--line-2);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow:
+    0 14px 34px -16px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  transition:
+    scale 0.45s var(--ease),
+    border-color 0.3s,
+    background 0.3s;
+}
+/* The ring: the site's two colours round the dial, lit on hover and focus. */
+.recs-edge-dial::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  padding: 2px;
+  background: conic-gradient(from 200deg, var(--signal), var(--accent), var(--signal));
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.recs-edge-dial svg {
+  transition: translate 0.4s var(--ease);
+}
+.recs-edge:is(:hover, :focus-visible) .recs-edge-dial {
+  scale: 1.08;
+  border-color: transparent;
+}
+.recs-edge:is(:hover, :focus-visible) .recs-edge-dial::after {
+  opacity: 1;
+}
+.recs-edge.is-next:is(:hover, :focus-visible) .recs-edge-dial svg {
+  translate: 3px 0;
+}
+.recs-edge.is-prev:is(:hover, :focus-visible) .recs-edge-dial svg {
+  translate: -3px 0;
+}
+.recs-edge:focus-visible {
+  outline: none;
+}
+.recs-edge-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  font-size: 12px;
+  color: var(--dim);
+  white-space: nowrap;
+  opacity: 0.75;
+  translate: 0 2px;
+  transition:
+    opacity 0.3s,
+    translate 0.4s var(--ease);
+}
+.recs-edge-who img,
+.recs-edge-who i {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.recs-edge-who i {
+  display: grid;
+  place-items: center;
+  background: var(--signal-soft);
+  font: normal 600 9px var(--mono);
+}
+.recs-edge:is(:hover, :focus-visible) .recs-edge-who {
+  color: var(--text);
+  opacity: 1;
+  translate: 0 0;
+}
+/* Until the row is moved, Next nudges a few times: there is more to see. */
+.recs-edge.is-hint .recs-edge-dial svg {
+  animation: recs-nudge 1.8s var(--ease) 0.8s 3;
+}
+@keyframes recs-nudge {
+  0%,
+  60%,
+  100% {
+    translate: 0 0;
+  }
+  30% {
+    translate: 5px 0;
+  }
+}
+
+.recs-foot {
+  display: flex;
+  align-items: center;
+  gap: 14px 28px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+.recs-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.recs-dots button {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 25%, transparent);
+  transition:
+    width 0.4s var(--ease),
+    background 0.3s;
+}
+.recs-dots button:hover {
+  background: color-mix(in srgb, var(--text) 55%, transparent);
+}
+.recs-dots button.is-on {
+  width: 26px;
+  background: linear-gradient(90deg, var(--signal), var(--accent));
+}
+.recs-all .rec-li {
+  border-radius: 3px;
+}
+/*
+ * One recommendation in full, over the page: who wrote it on top, the words
+ * below in their own scrolling box (the wheel and a finger move the words,
+ * never the page behind), fading softly at its top and bottom edges.
+ */
+.rec-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--night) 72%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  animation: rec-in 0.3s var(--ease);
+}
+.rec-dialog-card {
+  display: flex;
+  flex-direction: column;
+  width: min(620px, 100%);
+  max-height: min(82vh, 760px);
+  border-radius: 24px;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--text) 6%, transparent) inset,
+    0 40px 90px -40px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+  animation: rec-rise 0.45s var(--ease);
+}
+.rec-dialog-card header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 22px 18px 6px 26px;
+}
+.rec-dialog-card header > .rec-close {
+  margin-left: auto;
+}
+.rec-dialog-card header .rec-who b {
+  font-size: 16px;
+}
+/* The name with LinkedIn's mark right after it. */
+.rec-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.rec-name .rec-li {
+  flex: none;
+  border-radius: 3px;
+}
+.rec-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: var(--dim);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  transition:
+    color 0.25s,
+    background 0.25s;
+}
+.rec-close:hover {
+  color: var(--text);
+  background: var(--signal-soft);
+}
+.rec-dialog-text {
+  margin: 0;
+  padding: 18px 26px 30px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  outline: none;
+  color: var(--soft);
+  font-size: 16.5px;
+  line-height: 1.75;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16px, #000 calc(100% - 26px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 16px, #000 calc(100% - 26px), transparent);
+}
+.rec-dialog-text::-webkit-scrollbar {
+  width: 6px;
+}
+.rec-dialog-text::-webkit-scrollbar-thumb {
+  border-radius: 6px;
+  background: var(--line-2);
+}
+.rec-dialog-text p + p {
+  margin-top: 14px;
+}
+@keyframes rec-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+}
+@keyframes rec-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (max-width: 640px) {
+  .recs {
+    --card: 80vw;
+  }
+  .recs-row {
+    gap: 12px;
+    padding: 16px calc(100% - var(--edge) - var(--card)) 22px var(--edge);
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .rec {
+    padding: 14px 16px 12px;
+  }
+  .recs-all {
+    gap: 8px;
+    white-space: nowrap;
+  }
+  .recs-all-word {
+    display: none;
+  }
+  .rec-dialog {
+    padding: 0;
+    place-items: end stretch;
+  }
+  .rec-dialog-card {
+    width: 100%;
+    max-height: 86vh;
+    border-radius: 22px 22px 0 0;
+    border-bottom: 0;
+  }
+  .rec-dialog-card header {
+    padding: 18px 14px 4px 20px;
+  }
+  .rec-dialog-text {
+    padding: 14px 20px max(28px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 900px) {
+  .recs-edge {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rec-dialog,
+  .rec-dialog-card {
+    animation: none;
+  }
+  .recs-edge.is-hint .recs-edge-dial svg {
+    animation: none;
+  }
+  .rec,
+  .rec::after,
+  .recs-dots button {
+    transition: none;
+  }
+}

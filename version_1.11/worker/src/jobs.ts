@@ -6,7 +6,8 @@
  *   - every 10 minutes: Discord notifications that did not go out;
  *   - hourly: measure the archives, move a filling month on to the next one,
  *     and let the oldest month go when all of them together near full;
- *   - daily: refresh the gaming videos.
+ *   - daily: refresh the gaming videos;
+ *   - hourly: let go of uploaded pictures the site now serves itself (src/media.ts).
  * One thing per invocation: each has 10 ms of CPU on the free plan.
  */
 
@@ -15,6 +16,8 @@ import { archiveNumbers, dropMonth, limitOf, measure, parts } from './archive';
 import { retryWaiting } from './discord';
 import { refreshGaming } from './gaming';
 import { monthOf } from './lib/util';
+import { loadContent } from './content';
+import { cleanupMedia } from './media';
 import { compactDay, tick } from './rollup/rollup';
 import { getVocab } from './rollup/vocab';
 
@@ -44,6 +47,18 @@ export async function scheduled(env: Env, scheduledTime: number): Promise<void> 
   }
   if (minute === 17) {
     if (await due(env, 'archive', 50 * MINUTE, now)) await done(env, 'archive', now, await upkeep(env, now));
+    return;
+  }
+  if (minute === 47) {
+    if (await due(env, 'media', 50 * MINUTE, now)) {
+      let dropped = 0;
+      try {
+        dropped = await cleanupMedia(env, await loadContent(env, 'portfolio'));
+      } catch (error) {
+        console.error('media cleanup failed', String(error));
+      }
+      await done(env, 'media', now, `${dropped} let go`);
+    }
     return;
   }
   if (minute === 37 && new Date(now).getUTCHours() === 21) {

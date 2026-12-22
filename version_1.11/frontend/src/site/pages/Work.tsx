@@ -10,6 +10,7 @@ import { BotMark, Icon } from '../ui/Icons';
 import { usePage } from '../ui/Layout';
 import { PhotoViewer } from '../ui/PhotoViewer';
 import { StageFrame } from '../ui/StageFrame';
+import { picture } from '../media';
 
 /** Client work first, then my own tools and models, then products, then the early years. */
 const ORDER: GroupId[] = ['client-work', 'living-tools', 'models-agents', 'products', 'archive'];
@@ -282,7 +283,22 @@ function Figure({ shot, label, onOpen, wide = false }: { shot: Shot; label: stri
   return (
     <figure className={`sw-figure${wide ? ' is-wide' : ''}`} data-reveal>
       <button type="button" className="sw-shot" onClick={onOpen} aria-label={`Open ${label}`}>
-        <img src={shot.src} alt={shot.caption ?? label} loading="lazy" referrerPolicy="no-referrer" />
+        {(() => {
+          const pic = picture(shot.src);
+          return (
+            <img
+              src={pic.src}
+              srcSet={pic.srcSet}
+              sizes={wide ? '(min-width: 1100px) 1000px, 92vw' : '(min-width: 1100px) 520px, 92vw'}
+              width={pic.width}
+              height={pic.height}
+              alt={shot.caption ?? label}
+              loading="lazy"
+              decoding="async"
+              referrerPolicy="no-referrer"
+            />
+          );
+        })()}
       </button>
       {shot.caption && <figcaption>{shot.caption}</figcaption>}
     </figure>
@@ -707,7 +723,7 @@ function ProjectPage({ project }: { project: Project }) {
 
         {viewing !== null && (
           <PhotoViewer
-            photos={shots.map((shot, index) => ({ src: shot.src, title: project.name, caption: shot.caption ?? `screenshot ${index + 1}` }))}
+            photos={shots.map((shot, index) => ({ src: picture(shot.src).full, thumb: picture(shot.src).small, title: project.name, caption: shot.caption ?? `screenshot ${index + 1}` }))}
             index={viewing}
             onIndex={setViewing}
             onClose={() => setViewing(null)}

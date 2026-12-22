@@ -162,7 +162,8 @@ export interface Portfolio {
     stats: { videos: number; views: number; as_of: string };
   };
   ideas: { title: string; line: string; status: string; uses: string[] }[];
-  testimonials: { quote: string; name: string; role: string; relation: string }[];
+  /** LinkedIn recommendations, newest first. Home shows up to 8 marked `featured`, above the experience; paragraphs in `quote` are split by a blank line. `photo` is their profile picture, `url` the recommendations they have given on LinkedIn. */
+  testimonials: { quote: string; name: string; role: string; relation: string; date?: string; photo?: string; url?: string; featured?: boolean }[];
   contact: {
     headline: string;
     line: string;

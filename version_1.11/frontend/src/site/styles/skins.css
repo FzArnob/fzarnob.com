@@ -909,7 +909,7 @@ html[data-skin='brutal'] :is(h1, h2, .hero-title) {
   font-weight: 400;
   letter-spacing: -0.035em;
 }
-html[data-skin='brutal'] :is(.btn, .chip, .theme-button, .nav-menu, .theme-menu, .sw-layer, .sw-problem, .sw-spec, .sw-shot, .agent-hello, .agent-is-panel) {
+html[data-skin='brutal'] :is(.btn, .chip, .theme-button, .nav-menu, .theme-menu, .sw-layer, .sw-problem, .sw-spec, .sw-shot, .agent-hello, .agent-is-panel, .rec, .rec-dialog-card, .rec-avatar) {
   border-radius: 0;
 }
 html[data-skin='brutal'] .btn {
@@ -927,7 +927,7 @@ html[data-skin='brutal'] .btn-solid {
   background: #e7ff3d;
   color: #000;
 }
-html[data-skin='brutal'] :is(.sw-layer, .sw-problem, .sw-spec) {
+html[data-skin='brutal'] :is(.sw-layer, .sw-problem, .sw-spec, .rec) {
   border: 3px solid #000;
   background: #fff;
   box-shadow: 10px 10px 0 #000;

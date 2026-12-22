@@ -96,6 +96,21 @@ body {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   overflow-x: hidden;
+  /* Nothing on the site selects as text when dragged or double-clicked: cards,
+     galleries and the particles are all things to drag and tap, not to copy.
+     What a visitor types stays selectable, below. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+:is(input, textarea, select, [contenteditable='true']) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+/* Pictures don't lift off the page as a ghost image when dragged. */
+img,
+svg {
+  -webkit-user-drag: none;
 }
 
 img {

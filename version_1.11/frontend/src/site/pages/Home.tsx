@@ -5,13 +5,14 @@ import { sendDirectMessage } from '../../lib/api';
 import { openAgent } from '../agent/store';
 import { featured, loadGamingVideos, usePortfolio } from '../data/portfolio';
 import { formatPeriod, grownTotal, isCurrent, newestFirst, numberShown, yearOf, type Growth, type Portfolio } from '../data/types';
-import { gsap, reducedMotion, scrollToElement, SplitText } from '../motion/motion';
+import { gsap, lockScroll, reducedMotion, scrollToElement, SplitText } from '../motion/motion';
 import { stage, useScene, type FrameShow } from '../stage/director';
 import type { Pose } from '../stage/Stage';
 import { useTheme } from '../theme';
 import { track } from '../track';
 import { Icon } from '../ui/Icons';
 import { usePage } from '../ui/Layout';
+import { picture } from '../media';
 import { PhotoViewer } from '../ui/PhotoViewer';
 import { StageFrame } from '../ui/StageFrame';
 import type { GamingVideo } from '../../types/gaming';
@@ -23,7 +24,7 @@ const HERO: Pose = { shape: 'logo', x: 3.05, y: 0.15, scale: 0.8, rotY: -0.3, sp
 const THESIS: Pose = { shape: 'chip', x: 2.9, scale: 0.95, rotX: -0.55, rotY: -0.35, spin: 0.08, scrollTurn: 1.2, flow: 'out' };
 // Full-width sections get their shape as a faint backdrop, never over the words.
 /*
- * One climb, from the numbers to the end of the career: someone walking up a
+ * One climb, from the numbers to the end of What I do: someone walking up a
  * staircase that keeps coming. It moves only with the scroll (three steps a
  * screen, counted from the top of the page), so the walk carries on unbroken
  * from section to section; each section only places it and sets how far the
@@ -33,10 +34,12 @@ const CLIMB = { shape: 'ascent', rotY: -0.08, spin: 0, flow: 'up' } as const;
 const STEPS_PER_SCREEN = 3;
 // The numbers: the climb begins, faint behind the counts.
 const NUMBERS: Pose = { ...CLIMB, x: 0.9, y: -0.2, scale: 0.85, dim: 0.2, animate: { perScreen: STEPS_PER_SCREEN, evolve: 0.15 } };
-// What I do: still behind the text, a little brighter.
-const FOCUS: Pose = { ...CLIMB, x: 0.9, y: -0.2, scale: 0.85, dim: 0.34, animate: { perScreen: STEPS_PER_SCREEN, evolve: 0.5 } };
+// What colleagues say: still faint, behind the cards.
+const RECS: Pose = { ...CLIMB, x: 0.9, y: -0.2, scale: 0.85, dim: 0.12, animate: { perScreen: STEPS_PER_SCREEN, evolve: 0.35 } };
 // Where I've worked: it moves right, beside the timeline, and comes up to full brightness.
-const CAREER: Pose = { ...CLIMB, x: 2.75, y: -0.05, scale: 0.92, dim: 0.75, animate: { perScreen: STEPS_PER_SCREEN, evolve: 1 } };
+const CAREER: Pose = { ...CLIMB, x: 2.75, y: -0.05, scale: 0.92, dim: 0.75, animate: { perScreen: STEPS_PER_SCREEN, evolve: 0.75 } };
+// What I do: the top of the climb, behind the text again.
+const FOCUS: Pose = { ...CLIMB, x: 0.9, y: -0.2, scale: 0.85, dim: 0.34, animate: { perScreen: STEPS_PER_SCREEN, evolve: 1 } };
 // Selected work: agents at work. Each hangs on a long thin thread and, as you
 // scroll through the list, falls and spirals round the axis, paying out thread
 // behind it (what's drawn above stays put). The page labels the heads (WorkAgents).
@@ -76,8 +79,8 @@ const CONTACT: Pose = { shape: 'plane', x: 3, y: 1.2, scale: 0.7, rotY: -0.25, s
 const FRAMES = {
   hero: { shape: 'logo', rotY: -0.3, spin: 0, scrollTurn: 0.9, flow: 'out' },
   thesis: { shape: 'chip', rotX: -0.55, rotY: -0.35, spin: 0.08, scrollTurn: 1.2, flow: 'out', scale: 1.15 },
-  focus: { ...CLIMB, y: -0.45, scale: 0.86, animate: { perScreen: STEPS_PER_SCREEN, evolve: 0.5 } },
-  career: { ...CLIMB, y: -0.45, scale: 0.86, animate: { perScreen: STEPS_PER_SCREEN, evolve: 1 } },
+  career: { ...CLIMB, y: -0.45, scale: 0.86, animate: { perScreen: STEPS_PER_SCREEN, evolve: 0.75 } },
+  focus: { ...CLIMB, y: -0.45, scale: 0.86, animate: { perScreen: STEPS_PER_SCREEN, evolve: 1 } },
   work: { shape: 'agents', spin: 0, flow: 'down', scale: 0.95, animate: { perSection: 1, evolve: 1 } },
   // Gathers with the scroll and rolls as on wide screens, so the words land with it.
   loop: { shape: 'ring', spin: 0, flow: 'sweep', scale: 0.92, assemble: LOOP.assemble, scrollSpin: LOOP.scrollSpin },
@@ -603,6 +606,387 @@ function ContactForm({ email }: { email: string }) {
   );
 }
 
+/* ------------------------------------------------------- recommendations */
+
+type Recommendation = Portfolio['testimonials'][number];
+
+/** How many recommendations Home shows; the admin marks which (featured). The rest are on LinkedIn. */
+const SHOWN_RECS = 8;
+
+/** The ones marked to show, in their order; with none marked, the newest. */
+function shownRecs(all: Recommendation[]): Recommendation[] {
+  const chosen = all.filter((item) => item.featured);
+  return (chosen.length ? chosen : all).slice(0, SHOWN_RECS);
+}
+
+/** "Md. Aktaruzzaman Rakib" → "AR": the first and last words that are names, not titles. */
+function initials(name: string): string {
+  const words = name.split(/[\s.]+/).filter((word) => /^\p{L}{2,}/u.test(word) && !/^(md|mohammad|muhammad)$/i.test(word));
+  const picked = words.length > 1 ? [words[0], words[words.length - 1]] : words;
+  return picked.map((word) => word.charAt(0).toUpperCase()).join('') || name.charAt(0).toUpperCase();
+}
+
+const paragraphs = (text: string) => text.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean);
+
+/** LinkedIn's mark, in its own blue. */
+function LinkedInMark({ size = 18 }: { size?: number }) {
+  return (
+    <svg className="rec-li" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+      <rect width="24" height="24" rx="4" fill="#0a66c2" />
+      <path
+        fill="#fff"
+        d="M7.1 9.3H4.6V19h2.5V9.3zM5.9 5a1.45 1.45 0 1 0 0 2.9 1.45 1.45 0 0 0 0-2.9zM19.4 13.4c0-2.6-.6-4.3-3.5-4.3-1.4 0-2.3.7-2.7 1.4V9.3h-2.4V19h2.5v-4.8c0-1.3.2-2.5 1.8-2.5s1.6 1.5 1.6 2.6V19h2.5l.2-5.6z"
+      />
+    </svg>
+  );
+}
+
+/**
+ * Who wrote it, as LinkedIn shows them: their picture, name, headline and how
+ * we worked together. It opens the recommendations they have given, on LinkedIn.
+ */
+function RecAuthor({ item, mark = false }: { item: Recommendation; mark?: boolean }) {
+  const inner = (
+    <>
+      <span className="rec-avatar" aria-hidden="true">
+        {item.photo ? <img src={picture(item.photo).src} alt="" width={48} height={48} loading="lazy" decoding="async" draggable={false} /> : initials(item.name)}
+      </span>
+      <span className="rec-who">
+        {mark ? (
+          <span className="rec-name">
+            <b>{item.name}</b>
+            <LinkedInMark size={16} />
+          </span>
+        ) : (
+          <b>{item.name}</b>
+        )}
+        <small>{item.role}</small>
+        {item.relation && <small className="rec-rel">{item.relation}</small>}
+      </span>
+    </>
+  );
+  if (!item.url) return <div className="rec-author">{inner}</div>;
+  return (
+    <a
+      className="rec-author"
+      href={item.url}
+      target="_blank"
+      rel="noreferrer"
+      draggable={false}
+      title={`${item.name} on LinkedIn: the recommendations they have given`}
+      onClick={(event) => {
+        event.stopPropagation();
+        track('SOCIAL', 'CLICK', `REC_PROFILE:${item.name}`);
+      }}
+    >
+      {inner}
+    </a>
+  );
+}
+
+/** One recommendation in full, over the page: the arrows move between them, Esc closes. */
+function RecommendationDialog({ items, index, onIndex, onClose }: { items: Recommendation[]; index: number; onIndex: (index: number) => void; onClose: () => void }) {
+  const close = useRef<HTMLButtonElement>(null);
+  const item = items[index];
+  useEffect(() => {
+    lockScroll(true);
+    const before = document.activeElement as HTMLElement | null;
+    close.current?.focus({ preventScroll: true });
+    return () => {
+      lockScroll(false);
+      before?.focus({ preventScroll: true });
+    };
+  }, []);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+      else if (event.key === 'ArrowRight') onIndex((index + 1) % items.length);
+      else if (event.key === 'ArrowLeft') onIndex((index - 1 + items.length) % items.length);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [index, items.length, onClose, onIndex]);
+  return createPortal(
+    <div className="rec-dialog" data-lenis-prevent role="dialog" aria-modal="true" aria-label={`Recommendation from ${item.name}`} onClick={(event) => event.target === event.currentTarget && onClose()}>
+      <article className="rec-dialog-card">
+        <header>
+          <RecAuthor item={item} mark />
+          <button ref={close} type="button" className="rec-close" onClick={onClose} aria-label="Close">
+            <Icon name="close" size={20} />
+          </button>
+        </header>
+        <blockquote className="rec-dialog-text" tabIndex={-1}>
+          {paragraphs(item.quote).map((part, i) => (
+            <p key={i}>{part}</p>
+          ))}
+        </blockquote>
+      </article>
+    </div>,
+    document.body,
+  );
+}
+
+/**
+ * Previous or next, at an edge of the screen: a frosted dial with a chevron
+ * (a gradient ring lights on hover) and who comes up: their picture and first
+ * name. Gone at the ends of the row.
+ */
+function EdgeControl({ direction, target, hint = false, onClick }: { direction: 1 | -1; target?: Recommendation; hint?: boolean; onClick: () => void }) {
+  const word = direction > 0 ? 'Next' : 'Previous';
+  const first = target?.name.replace(/^(md\.?|mohammad|muhammad)\s+/i, '').split(/\s+/)[0] ?? '';
+  return (
+    <button
+      type="button"
+      className={`recs-edge ${direction > 0 ? 'is-next' : 'is-prev'}${hint && target ? ' is-hint' : ''}`}
+      onClick={onClick}
+      disabled={!target}
+      aria-label={target ? `${word}: ${target.name}` : word}
+    >
+      <span className="recs-edge-dial" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22">
+          <path d={direction > 0 ? 'M9.5 5.5 16 12l-6.5 6.5' : 'M14.5 5.5 8 12l6.5 6.5'} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+      {target && (
+        <span className="recs-edge-who" aria-hidden="true">
+          {target.photo ? <img src={picture(target.photo).src} alt="" width={22} height={22} draggable={false} /> : <i>{initials(target.name)}</i>}
+          {first}
+        </span>
+      )}
+    </button>
+  );
+}
+
+/**
+ * What colleagues say: the chosen recommendations as a carousel. The card in
+ * front sits on the left, in line with the heading, lit and full size; the
+ * ones after it step back a little, continuously, as the row moves. It moves every way a visitor might try:
+ * a finger swipes it (native scrolling), a mouse drags and flings it (it
+ * glides on and settles on the nearest card), a click on a side card brings
+ * it to the middle, and the arrows, the dots and the arrow keys step through.
+ * A long recommendation is cut short on its card and opens in full; the
+ * button under the row leads to all of them on LinkedIn.
+ */
+function Recommendations({ all, url }: { all: Recommendation[]; url: string }) {
+  const items = shownRecs(all);
+  const row = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+  const [open, setOpen] = useState<number | null>(null);
+  // Until the visitor moves the row, the Next control nudges, a few times.
+  const moved = active > 0;
+  const activeRef = useRef(0);
+  const dragged = useRef(false);
+
+  /** Where the active card sits: the row's left padding, in line with the page's text. */
+  const edge = (element: HTMLElement) => parseFloat(getComputedStyle(element).paddingLeft) || 0;
+
+  /** Brings card `index` to the front: the left, in line with the heading. */
+  const center = (index: number, smooth = !reducedMotion) => {
+    const element = row.current;
+    const card = element?.children[index] as HTMLElement | undefined;
+    if (!element || !card) return;
+    element.scrollTo({ left: card.offsetLeft - edge(element), behavior: smooth ? 'smooth' : 'auto' });
+  };
+
+  // Each card's distance from the front (--k, 0 in front, 1 a card or more
+  // away) drives its size and light; worked out once a frame while the row moves.
+  useEffect(() => {
+    const element = row.current;
+    if (!element) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const front = element.scrollLeft + edge(element);
+      let best = 0;
+      let bestDistance = Infinity;
+      Array.from(element.children).forEach((child, index) => {
+        const card = child as HTMLElement;
+        const distance = (card.offsetLeft - front) / (card.offsetWidth || 1);
+        card.style.setProperty('--k', Math.min(Math.abs(distance), 1).toFixed(3));
+        if (Math.abs(distance) < bestDistance) {
+          bestDistance = Math.abs(distance);
+          best = index;
+        }
+      });
+      if (best !== activeRef.current) {
+        activeRef.current = best;
+        setActive(best);
+      }
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    element.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      element.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, [items.length]);
+
+  // A mouse drags the row and flings it: it carries on with the hand's speed
+  // and settles on the nearest card. A drag is not a click on what it started over.
+  useEffect(() => {
+    const element = row.current;
+    if (!element) return;
+    let drag: { id: number; x: number; left: number; lastX: number; lastT: number; speed: number } | null = null;
+    const down = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse' || event.button !== 0) return;
+      drag = { id: event.pointerId, x: event.clientX, left: element.scrollLeft, lastX: event.clientX, lastT: performance.now(), speed: 0 };
+      dragged.current = false;
+    };
+    const move = (event: PointerEvent) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      const dx = event.clientX - drag.x;
+      if (!dragged.current && Math.abs(dx) < 5) return;
+      if (!dragged.current) {
+        dragged.current = true;
+        element.setPointerCapture(event.pointerId);
+        element.classList.add('is-dragging');
+      }
+      const now = performance.now();
+      const dt = Math.max(1, now - drag.lastT);
+      drag.speed = 0.8 * ((drag.lastX - event.clientX) / dt) + 0.2 * drag.speed;
+      drag.lastX = event.clientX;
+      drag.lastT = now;
+      element.scrollLeft = drag.left - dx;
+    };
+    const up = (event: PointerEvent) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      const fling = drag.speed;
+      drag = null;
+      if (!dragged.current) return;
+      element.classList.remove('is-dragging');
+      if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
+      // Where the fling would carry it, then the card nearest that.
+      const card = element.children[0] as HTMLElement | undefined;
+      const step = card ? card.offsetWidth + parseFloat(getComputedStyle(element).columnGap || '0') : 1;
+      const ahead = Math.round((fling * 260) / step);
+      const target = Math.max(0, Math.min(items.length - 1, activeRef.current + Math.max(-2, Math.min(2, ahead))));
+      center(target);
+      track('CTA', 'CLICK', 'RECS_DRAG');
+    };
+    const stopClick = (event: Event) => {
+      if (!dragged.current) return;
+      event.preventDefault();
+      event.stopPropagation();
+      dragged.current = false;
+    };
+    element.addEventListener('pointerdown', down);
+    element.addEventListener('pointermove', move);
+    element.addEventListener('pointerup', up);
+    element.addEventListener('pointercancel', up);
+    element.addEventListener('click', stopClick, true);
+    return () => {
+      element.removeEventListener('pointerdown', down);
+      element.removeEventListener('pointermove', move);
+      element.removeEventListener('pointerup', up);
+      element.removeEventListener('pointercancel', up);
+      element.removeEventListener('click', stopClick, true);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items.length]);
+
+  const step = (by: number, how: string) => {
+    center(Math.max(0, Math.min(items.length - 1, activeRef.current + by)));
+    track('CTA', 'CLICK', `RECS_${by > 0 ? 'NEXT' : 'PREV'}_${how}`);
+  };
+
+  return (
+    <div className="recs" data-reveal>
+      {/* Previous and next sit at the edges of the screen. */}
+      <div className="recs-stage">
+        <div
+          ref={row}
+          className="recs-row"
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Recommendations"
+          tabIndex={0}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+              event.preventDefault();
+              step(event.key === 'ArrowRight' ? 1 : -1, 'KEY');
+            }
+          }}
+        >
+          {items.map((item, index) => {
+            const long = item.quote.length > 300;
+            const on = index === active;
+            return (
+              <figure
+                key={item.name}
+                className={`rec${on ? ' is-active' : ''}`}
+                aria-roledescription="slide"
+                aria-label={`${index + 1} of ${items.length}: ${item.name}`}
+                onClick={() => !on && center(index)}
+                onPointerMove={(event) => {
+                  const box = event.currentTarget.getBoundingClientRect();
+                  event.currentTarget.style.setProperty('--mx', `${event.clientX - box.left}px`);
+                  event.currentTarget.style.setProperty('--my', `${event.clientY - box.top}px`);
+                }}
+              >
+                <header className="rec-head">
+                  <RecAuthor item={item} />
+                  <LinkedInMark />
+                </header>
+                <blockquote className={`rec-quote${long ? ' is-cut' : ''}`}>
+                  {paragraphs(item.quote).map((part, i) => (
+                    <p key={i}>{part}</p>
+                  ))}
+                </blockquote>
+                {long && (
+                  <button
+                    type="button"
+                    className="rec-more"
+                    tabIndex={on ? 0 : -1}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setOpen(index);
+                      track('CTA', 'CLICK', `REC_OPEN:${item.name}`);
+                    }}
+                  >
+                    …see more
+                  </button>
+                )}
+              </figure>
+            );
+          })}
+        </div>
+        <EdgeControl direction={-1} target={items[active - 1]} onClick={() => step(-1, 'ARROW')} />
+        <EdgeControl direction={1} target={items[active + 1]} hint={!moved} onClick={() => step(1, 'ARROW')} />
+      </div>
+      <div className="wrap recs-foot">
+        <div className="recs-dots" role="group" aria-label="Choose a recommendation">
+          {items.map((item, index) => (
+            <button
+              key={item.name}
+              type="button"
+              className={index === active ? 'is-on' : ''}
+              aria-label={`Recommendation from ${item.name}`}
+              aria-current={index === active}
+              onClick={() => {
+                center(index);
+                track('CTA', 'CLICK', 'RECS_DOT');
+              }}
+            />
+          ))}
+        </div>
+        <a className="btn btn-ghost recs-all" href={url} target="_blank" rel="noreferrer" onClick={() => track('SOCIAL', 'CLICK', 'LINKEDIN_RECOMMENDATIONS')}>
+          <LinkedInMark size={16} />
+          <span>
+            All {all.length} <span className="recs-all-word">recommendations </span>on LinkedIn
+          </span>
+          <Icon name="arrow-up-right" size={16} />
+        </a>
+      </div>
+      {open !== null && <RecommendationDialog items={items} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}
+
 /* ----------------------------------------------------------------- page */
 
 
@@ -657,6 +1041,7 @@ export function HomePage() {
     work: useRef<HTMLElement>(null),
     loop: useRef<HTMLElement>(null),
     career: useRef<HTMLElement>(null),
+    recs: useRef<HTMLElement>(null),
     beyond: useRef<HTMLElement>(null),
     beyondBody: useRef<HTMLDivElement>(null),
     ask: useRef<HTMLElement>(null),
@@ -670,8 +1055,9 @@ export function HomePage() {
   useScene(refs.hero, HERO, arrived);
   useScene(refs.thesis, THESIS);
   useScene(refs.numbers, NUMBERS);
-  useScene(refs.focus, FOCUS);
+  useScene(refs.recs, RECS, (data.testimonials ?? []).length > 0);
   useScene(refs.career, CAREER);
+  useScene(refs.focus, FOCUS);
   useScene(refs.work, WORK);
   useScene(refs.loop, LOOP);
   useScene(refs.beyond, BEYOND);
@@ -874,6 +1260,42 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* ----------------------------------------------------- recommendations */}
+      {data.testimonials?.length > 0 && (
+        <section ref={refs.recs} id="recommendations" className="scene recs" data-track="RECOMMENDATIONS">
+          <div className="wrap">
+            <p className="kicker" data-reveal>What colleagues say</p>
+            <h2 data-split="words">Recommended by the people I've built with.</h2>
+          </div>
+          <Recommendations all={data.testimonials} url={`${person.links.linkedin.replace(/\/+$/, '')}/details/recommendations/`} />
+        </section>
+      )}
+
+      {/* -------------------------------------------------------------- career */}
+      <section ref={refs.career} className="scene career" data-track="CAREER">
+        <div className="wrap">
+          <p className="kicker" data-reveal>Where I've worked</p>
+          <h2 data-split="words">Five years of shipping, for others and for myself.</h2>
+          <StageFrame show={FRAMES.career} label="Still climbing" />
+          <ol className="timeline">
+            {careerRoles.map((role) => (
+              <li key={role.org} data-reveal>
+                <span className={`timeline-when${isCurrent(role.period) ? ' is-current' : ' is-past'}`}>{formatPeriod(role.period)}</span>
+                <div>
+                  <h3>
+                    {role.title} <span>· {role.org}</span>
+                  </h3>
+                  {role.line && <p>{role.line}</p>}
+                </div>
+              </li>
+            ))}
+          </ol>
+          <Link to="/about" className="btn btn-ghost more" onClick={() => track('CTA', 'CLICK', 'ABOUT')}>
+            More about me <Icon name="arrow" size={16} />
+          </Link>
+        </div>
+      </section>
+
       {/* ----------------------------------------------- what I do, and how */}
       <section ref={refs.focus} id="approach" className="scene focus" data-track="FOCUS">
         <div className="wrap">
@@ -898,31 +1320,6 @@ export function HomePage() {
               </li>
             ))}
           </ol>
-        </div>
-      </section>
-
-      {/* -------------------------------------------------------------- career */}
-      <section ref={refs.career} className="scene career" data-track="CAREER">
-        <div className="wrap">
-          <p className="kicker" data-reveal>Where I've worked</p>
-          <h2 data-split="words">Five years of shipping, for others and for myself.</h2>
-          <StageFrame show={FRAMES.career} label="Still climbing" />
-          <ol className="timeline">
-            {careerRoles.map((role) => (
-              <li key={role.org} data-reveal>
-                <span className={`timeline-when${isCurrent(role.period) ? ' is-current' : ' is-past'}`}>{formatPeriod(role.period)}</span>
-                <div>
-                  <h3>
-                    {role.title} <span>· {role.org}</span>
-                  </h3>
-                  {role.line && <p>{role.line}</p>}
-                </div>
-              </li>
-            ))}
-          </ol>
-          <Link to="/about" className="btn btn-ghost more" onClick={() => track('CTA', 'CLICK', 'ABOUT')}>
-            More about me <Icon name="arrow" size={16} />
-          </Link>
         </div>
       </section>
 
@@ -989,7 +1386,11 @@ export function HomePage() {
                   }}
                   aria-label={`View ${item.title}`}
                 >
-                  <img src={item.thumb} alt={item.title} loading="lazy" />
+                  {(() => {
+                    const full = picture(item.image);
+                    const pic = full.width ? full : picture(item.thumb);
+                    return <img src={pic.src} srcSet={pic.srcSet} sizes="(min-width: 900px) 25vw, 50vw" alt={item.title} loading="lazy" decoding="async" />;
+                  })()}
                   <span>
                     {item.title}
                     <small>{item.medium}</small>
@@ -1049,7 +1450,7 @@ export function HomePage() {
         </div>
         {viewing !== null && (
           <PhotoViewer
-            photos={art.map((item) => ({ src: item.image, thumb: item.thumb, title: item.title, caption: item.medium }))}
+            photos={art.map((item) => ({ src: picture(item.image).full, thumb: (picture(item.image).width ? picture(item.image) : picture(item.thumb)).small, title: item.title, caption: item.medium }))}
             index={viewing}
             onIndex={setViewing}
             onClose={() => setViewing(null)}

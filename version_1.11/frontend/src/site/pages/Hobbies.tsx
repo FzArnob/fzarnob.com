@@ -9,6 +9,7 @@ import type { Pose } from '../stage/Stage';
 import { track } from '../track';
 import { Icon } from '../ui/Icons';
 import { usePage } from '../ui/Layout';
+import { picture } from '../media';
 import { PhotoViewer } from '../ui/PhotoViewer';
 import { StageFrame } from '../ui/StageFrame';
 
@@ -181,17 +182,6 @@ function learnRatio(src: string, ratio: number) {
   }
 }
 
-/**
- * Flickr serves every picture in several widths under the same name: 400 px
- * ("_w") and 800 px ("_c"). The browser picks what the tile and the screen
- * need. Pictures from elsewhere load as they are.
- */
-function sources(thumb: string): { src: string; srcSet?: string } {
-  if (!/staticflickr\.com\//.test(thumb)) return { src: thumb };
-  const base = thumb.replace(/(_[a-z])?\.jpg$/, '');
-  return { src: `${base}_w.jpg`, srcSet: `${base}_w.jpg 400w, ${base}_c.jpg 800w` };
-}
-
 /** Three columns on wide screens, two on tablets and phones. */
 function useColumnCount(element: RefObject<HTMLElement | null>) {
   const [cols, setCols] = useState(() => (window.innerWidth >= 960 ? 3 : 2));
@@ -218,13 +208,25 @@ function place(items: Art[], cols: number): number[][] {
   items.forEach((item, index) => {
     const shortest = heights.indexOf(Math.min(...heights));
     columns[shortest].push(index);
-    heights[shortest] += (ratios[item.thumb] ?? GUESS) + 0.08;
+    const pic = artPicture(item);
+    heights[shortest] += (pic.width && pic.height ? pic.height / pic.width : ratios[item.thumb] ?? GUESS) + 0.08;
   });
   return columns;
 }
 
+/**
+ * An artwork's picture for a tile: an uploaded one carries its size and its
+ * smaller copies; a Flickr one comes in 400 and 800 px.
+ */
+function artPicture(item: Art) {
+  const full = picture(item.image);
+  return full.width ? full : picture(item.thumb);
+}
+
 function ArtTile({ item, sizes, onOpen }: { item: Art; sizes: string; onOpen: () => void }) {
-  const [ratio, setRatio] = useState<number | undefined>(() => ratios[item.thumb]);
+  const pic = artPicture(item);
+  // Its shape: known from an uploaded picture's name, or learned on a visit before.
+  const [ratio, setRatio] = useState<number | undefined>(() => (pic.width && pic.height ? pic.height / pic.width : ratios[item.thumb]));
   const [loaded, setLoaded] = useState(false);
   const done = useRef(false);
   const onLoad = (img: HTMLImageElement) => {
@@ -238,7 +240,7 @@ function ArtTile({ item, sizes, onOpen }: { item: Art; sizes: string; onOpen: ()
     // Decoded off the main thread before it fades in, so the fade never stutters.
     void (img.decode?.() ?? Promise.resolve()).catch(() => undefined).then(() => setLoaded(true));
   };
-  const { src, srcSet } = sources(item.thumb);
+  const { src, srcSet } = pic;
   return (
     <button type="button" className={`art-tile${loaded ? ' is-loaded' : ''}`} onClick={onOpen} aria-label={`View ${item.title}, ${item.medium}`}>
       <span className="art-tile-pic" style={{ aspectRatio: `1 / ${ratio ?? GUESS}` }}>
@@ -367,7 +369,7 @@ export function GalleryPage() {
 
       {open !== null && (
         <PhotoViewer
-          photos={list.map((item) => ({ src: item.image, thumb: item.thumb, title: item.title, caption: item.medium }))}
+          photos={list.map((item) => ({ src: picture(item.image).full, thumb: artPicture(item).small, title: item.title, caption: item.medium }))}
           index={open}
           onIndex={setOpen}
           onClose={() => setOpen(null)}

@@ -423,7 +423,7 @@
           <h3>Seven pages that tell one story</h3>
           <p>Each page answers one question a visitor might have.</p>
           <ul>
-            <li><b>Home</b>: who Farhan is, the focus areas, the career so far, selected work, the way of building, life beyond work (the hobbies, which the top bar's Hobbies link scrolls to), a SyncBot prompt and a contact form</li>
+            <li><b>Home</b>: who Farhan is, what colleagues say (eight LinkedIn recommendations in a carousel you can swipe or drag, each with the writer's LinkedIn picture and a link to their profile; a long one opens in a popup), the career so far, the focus areas and way of working, selected work, life beyond work (the hobbies, which the top bar's Hobbies link scrolls to), a SyncBot prompt and a contact form</li>
             <li><b>Work</b>: every project, filterable by group (living tools, models and agents, products, client work, archive)</li>
             <li><b>Case study</b> (one per project): the problem, the people, the approach, features, the AI used, architecture, the tools, problems solved, pictures and video</li>
             <li><b>About</b>: career, education, research, certifications, toolbox</li>
@@ -685,7 +685,7 @@
         <div class="glass card">
           <span class="tag tag-n">Content</span>
           <h3>Edit and publish</h3>
-          <p>Edit any part of the site's content, with checks before saving and the last 30 versions kept. <b>Sync live</b> puts saved changes on the website; <b>Refresh gaming</b> reloads the video list.</p>
+          <p>A friendly form for every part of the site: text boxes, switches, tags and cards to reorder. Pictures upload by drag and drop and are made small in the browser (480, 1200 and up to 2560 px, WebP). It chooses the 8 recommendations Home shows. <b>Sync live</b> publishes the content and its pictures in one commit; <b>Refresh gaming</b> reloads the video list.</p>
         </div>
         <div class="glass card">
           <span class="tag tag-n">Messages and upkeep</span>
@@ -704,7 +704,7 @@
         <div class="glass card"><span class="tag tag-n">Every 2 hours</span><h3>Total the numbers</h3><p>Turns the raw records of recent visits into the daily counts the dashboard shows.</p></div>
         <div class="glass card"><span class="tag tag-n">Every day</span><h3>Refresh the videos</h3><p>Reads the YouTube channel and publishes a new list when videos are added or removed, or weekly for new view counts.</p></div>
         <div class="glass card"><span class="tag tag-n">Every 10 minutes</span><h3>Retry alerts</h3><p>Sends again any contact-message alert that failed to go out.</p></div>
-        <div class="glass card"><span class="tag tag-n">As needed</span><h3>Tidy storage</h3><p>Merges finished days into months, and makes room by removing the oldest raw month when storage is nearly full. Totals are always kept.</p></div>
+        <div class="glass card"><span class="tag tag-n">As needed</span><h3>Tidy storage</h3><p>Merges finished days into months, and makes room by removing the oldest raw month when storage is nearly full. Totals are always kept. Every hour it also clears uploaded pictures out of the database once the site serves them as files.</p></div>
       </div>
     </div>
   </div>
@@ -931,14 +931,17 @@
 ├── <span class="k">frontend/</span>            <span class="c"># the React site (Vite, TypeScript)</span>
 │   ├── src/site/         <span class="c"># pages, agent window, particle stage, looks, resume, ui</span>
 │   ├── src/lib/          <span class="c"># visit recorder, API client, SyncBot client</span>
-│   └── public/           <span class="c"># static files, admin styles, resume PDF, images</span>
+│   ├── src/site/media.ts <span class="c"># picks the small, medium or full copy of a picture</span>
+│   └── public/           <span class="c"># static files, admin styles and editor, resume PDF, images;</span>
+│                         <span class="c"># media/: pictures uploaded in the admin</span>
 ├── <span class="k">worker/</span>              <span class="c"># the back office (application service)</span>
 │   ├── src/collect.ts    <span class="c"># POST /api/collect: store a tracking batch</span>
 │   ├── src/message.ts    <span class="c"># POST /api/message: the contact form</span>
 │   ├── src/rollup/       <span class="c"># the summary pipeline: visits, steps, fold</span>
 │   ├── src/admin/        <span class="c"># the admin: sign-in, overview, conversations, content</span>
 │   ├── src/archive.ts    <span class="c"># month tables spread over the archive databases</span>
-│   ├── src/publish.ts    <span class="c"># commits content files to the repository</span>
+│   ├── src/publish.ts    <span class="c"># commits content files and pictures to the repository</span>
+│   ├── src/media.ts      <span class="c"># uploaded pictures: stored until published, then let go</span>
 │   ├── src/gaming.ts     <span class="c"># the daily YouTube refresh</span>
 │   ├── src/jobs.ts       <span class="c"># the minute job</span>
 │   └── migrations/       <span class="c"># SQL schemas: main (summaries), raw (archive 1), archive (2–9)</span>
@@ -1127,10 +1130,10 @@
     <figure class="glass diagram">
       <div class="swipe">Swipe sideways to see the whole diagram →</div>
 <svg viewBox="0 0 1200 220" role="img" aria-labelledby="pub-t">
-  <title id="pub-t">Publishing: save, Sync live, git commit, build, static file, then the site and SyncBot</title>
+  <title id="pub-t">Publishing: save, Sync live, one git commit with the content and any new pictures, build, static file, then the site and SyncBot</title>
   <rect class="box b-n" x="20" y="50" width="160" height="96" rx="14"/><text class="bt" x="38" y="80">Owner saves</text><text class="bs" x="38" y="104">checked, kept with</text><text class="bs" x="38" y="122">30 earlier versions</text>
   <rect class="box b-s" x="220" y="50" width="170" height="96" rx="14"/><text class="bt" x="238" y="80">Sync live</text><text class="bs" x="238" y="104">appears while saved</text><text class="bs" x="238" y="122">≠ published</text>
-  <rect class="box b-a" x="430" y="50" width="170" height="96" rx="14"/><text class="bt" x="448" y="80">Git commit</text><text class="bm" x="448" y="104">data/portfolio.json</text><text class="bs" x="448" y="124">limited-access key</text>
+  <rect class="box b-a" x="430" y="50" width="170" height="96" rx="14"/><text class="bt" x="448" y="80">Git commit</text><text class="bm" x="448" y="104">data/portfolio.json</text><text class="bs" x="448" y="124">+ any new pictures</text>
   <rect class="box b-n" x="640" y="50" width="170" height="96" rx="14"/><text class="bt" x="658" y="80">Build</text><text class="bs" x="658" y="104">started by the push</text><text class="bs" x="658" y="122">about a minute</text>
   <rect class="box b-n" x="850" y="50" width="150" height="96" rx="14"/><text class="bt" x="868" y="80">Ready-made file</text><text class="bs" x="868" y="104">served like the</text><text class="bs" x="868" y="122">rest of the site</text>
   <rect class="box b-n" x="1040" y="22" width="140" height="64" rx="14"/><text class="bt" x="1058" y="50">Site</text><text class="bs" x="1058" y="70">next page load</text>
@@ -1323,7 +1326,7 @@
 </svg>
     </figure>
 
-    <div class="grid g2" style="margin-top:20px">
+    <div class="grid g3" style="margin-top:20px">
       <div class="glass card">
         <span class="tag tag-g">Counting people, not clicks</span>
         <h3>Unique visitors without a visitor list</h3>
@@ -1333,6 +1336,11 @@
         <span class="tag tag-g">Places, cheaply</span>
         <h3>Thousands of places in six rows a day</h3>
         <p>Region, city, postal code, coordinates, time zone and network are each stored as one row per day: a small list of "value → number of visits". However many different cities visitors come from, it still costs six rows a day.</p>
+      </div>
+      <div class="glass card">
+        <span class="tag tag-g">Pictures, light</span>
+        <h3>Small copies everywhere, the full picture on request</h3>
+        <p>Pictures uploaded in the admin become plain files of the site under <code>/media/</code>, with their size in the name, so the page saves their space before they arrive. Lists and pages load a copy 480 or 1,200 pixels wide; only the full-screen viewer and its download button use the full picture.</p>
       </div>
     </div>
 
@@ -1362,6 +1370,7 @@
   <span class="k">research</span><span class="t">[]</span>, <span class="k">certifications</span><span class="t">[]</span>, <span class="k">activities</span><span class="t">[]</span>
   <span class="k">problem_solving</span>: { line, profiles<span class="t">[]</span>, source }
   <span class="k">toolbox</span><span class="t">[]</span>:   { name, group, since, used_in<span class="t">[]</span> }  <span class="c">// project slugs</span>
+  <span class="k">testimonials</span><span class="t">[]</span>: { quote, name, role, relation, date, photo, url, featured }  <span class="c">// 8 featured on Home</span>
   <span class="k">art</span>:         { line, items<span class="t">[]</span>: { title, medium, image, thumb } }
   <span class="k">gaming</span>:      { channel, handle, url, line, videos_file, stats }
   <span class="k">contact</span>:     { headline, line, email, phone, whatsapp, references }
@@ -1517,6 +1526,7 @@
               <tr><td>visit record</td><td>Per visit: first and last action, pages, clicks, entry and exit, path, goals, flags (read on, scrolled, case study, asked, resume, social, form…), channel, place and device, and a ring of 128 recent action hashes.</td><td>A visit continuing in a later run carries on from its record; a repeated action counts once.</td></tr>
               <tr><td><code>chats.msgs</code></td><td>JSON list: { id, r: user | bot, t: text, k: kind, m: model, w: web, o: outcome, x: meta, at, sp: step }</td><td>A whole conversation in one row, readable in one query.</td></tr>
               <tr><td><code>content</code></td><td>key (portfolio, gaming_videos, vocab, published, published_gaming), json, etag, updated</td><td>"Sync live" shows while the saved etag differs from the published one.</td></tr>
+              <tr><td><code>media</code></td><td>name (<code>name-hash_WxH.webp</code>, <code>.w480</code>, <code>.w1200</code>), body (the WebP bytes), size, created, published</td><td>An upload waits here until Sync live commits it; once the site serves the file, the row is let go.</td></tr>
               <tr><td>SyncBot ledger</td><td>Per day: pools (spent per allowance in its own unit and the average cost of an answer), models (answers, cooldowns), visitors (answers and searches per device, machine and network), the hour's answers, and the key that signs passes.</td><td>One shared object every instance agrees with; counters roll over on each provider's own clock.</td></tr>
             </tbody>
           </table>

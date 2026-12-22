@@ -35,6 +35,10 @@ export interface Env {
   GITHUB_REPO?: string;
   GITHUB_BRANCH?: string;
   GITHUB_CONTENT_PATH?: string;
+  /** Where uploaded pictures go in the repository (default: frontend/public/media of the content's version). */
+  GITHUB_MEDIA_PATH?: string;
+  /** The GitHub API's address: only to point publishing at a stand-in while testing. */
+  GITHUB_API?: string;
 
   ADMIN_PASSWORD?: string;
   SESSION_SECRET?: string;

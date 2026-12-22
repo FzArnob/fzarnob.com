@@ -86,7 +86,7 @@ export function layout(page: Page, content: string): string {
     <div class="side-foot">
       ${
         page.unsynced
-          ? `<form method="post" action="${SELF}" class="refresh sync"><input type="hidden" name="action" value="sync_live" /><input type="hidden" name="csrf" value="${e(page.csrf)}" />
+          ? `<form method="post" action="${SELF}?view=${e(page.view)}" class="refresh sync"><input type="hidden" name="action" value="sync_live" /><input type="hidden" name="csrf" value="${e(page.csrf)}" />
         <span title="Content saved in the admin that the site and SyncBot don't show yet">Content changes not live yet</span>
         <button type="submit" class="button small primary">Sync live</button></form>`
           : ''
