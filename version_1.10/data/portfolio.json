@@ -67,9 +67,9 @@
     ],
     "about": [
       "I've liked maths and machines since school. At Dhaka College I ran the science club and organised a national science fair. At BRAC University I studied computer science and wrote my thesis on pose estimation: teaching a model to read behaviour from the way people stand and move.",
-      "I've built software for a living since 2021: a serverless social network at Doodle Inc., then enterprise systems at BJIT Group for Japanese companies. I worked on Pocketalk Ventana until December 2025, led the backend of Shin-Etsu Chemical's CyberBridge System (CBS), a 270k-line PowerBuilder system rebuilt for the web, and now make their Patent Management System (PAT) behave exactly like the one it replaces.",
-      "The work I enjoy most is where a real business problem meets AI. For CEC, a Tokyo Stock Exchange Prime-listed system integrator, I helped build an investor-relations platform that listens to meetings, writes the transcript, sorts every investor question and drafts the minutes, then wrapped it in the permissions, job queue and deployment a company needs before it trusts AI with confidential conversations.",
-      "I build living tools: software where AI does the thinking work, checks what it made against what was asked, fixes what's wrong, and keeps going in the background until the result is right. Some of mine make Bangla story videos, 3D explainers and drawing reels; the IR Meeting Assistant I helped build for CEC is one too.",
+      "I've built software for a living since 2021: a serverless social network at Doodle Inc., then enterprise systems at BJIT Group for Japanese companies. I worked on Pocketalk Ventana until December 2025, led the backend of the CyberBridge System (CBS) for a top chemical company in Japan, a 270k-line PowerBuilder system rebuilt for the web, and now make its Patent Management System (PAT) behave exactly like the one it replaces.",
+      "The work I enjoy most is where a real business problem meets AI. For a Tokyo Stock Exchange Prime-listed system integrator in Japan, I helped build an investor-relations platform that listens to meetings, writes the transcript, sorts every investor question and drafts the minutes, then wrapped it in the permissions, job queue and deployment a company needs before it trusts AI with confidential conversations.",
+      "I build living tools: software where AI does the thinking work, checks what it made against what was asked, fixes what's wrong, and keeps going in the background until the result is right. Some of mine make Bangla story videos, 3D explainers and drawing reels; the IR Meeting Assistant I helped build for a Japanese system integrator is one too.",
       "Whatever the project, I start the same way. I learn the problem's story from the people who live it, work out what they need rather than only what they ask for, and design the whole solution around that, from the data to the screen they use every day.",
       "Away from the keyboard I draw, paint and take photos. I also play Valorant and post the best moments on my channel, Run Fz Run."
     ],
@@ -1575,7 +1575,7 @@
       "status": "Delivered (UAT)",
       "visibility": "client",
       "client": {
-        "name": "CEC (Computer Engineering & Consulting), Japan",
+        "name": "a Prime-listed system integrator in Japan",
         "via": "BJIT Group",
         "url": null
       },
@@ -1585,7 +1585,7 @@
       },
       "role": "Full-stack developer (Python / FastAPI)",
       "team": "3 developers on the IR Meeting Assistant, in a 7-engineer team (5 offshore, 2 onsite QA/bridge in Japan) across both platforms",
-      "summary": "The IR Meeting Assistant is one of two investor-relations GenAI platforms delivered in parallel for CEC, a Tokyo Stock Exchange Prime-listed system integrator in Japan; I worked on this one. IR staff upload meeting audio and documents; the system transcribes the meeting, splits it into questions and answers, sorts each investor question into categories and writes the minutes, on a multi-provider LLM layer that switches between Claude, Vertex AI and Azure OpenAI. Around the AI sits a full business app: meetings, users, permissions, categories, files and a job queue.",
+      "summary": "The IR Meeting Assistant is one of two investor-relations GenAI platforms delivered in parallel for a Tokyo Stock Exchange Prime-listed system integrator in Japan; I worked on this one. IR staff upload meeting audio and documents; the system transcribes the meeting, splits it into questions and answers, sorts each investor question into categories and writes the minutes, on a multi-provider LLM layer that switches between Claude, Vertex AI and Azure OpenAI. Around the AI sits a full business app: meetings, users, permissions, categories, files and a job queue.",
       "story": {
         "problem": "An investor relations team prepares for every investor and board meeting by guessing what will be asked, and afterwards someone has to turn hours of audio into minutes and sort every question by topic. It's slow, and the result depends on who does it.",
         "people": "IR staff who run and record the meetings, managers who review the minutes, and admins who decide who can see which meetings.",
@@ -1756,7 +1756,7 @@
       "status": "Delivered",
       "visibility": "client",
       "client": {
-        "name": "Shin-Etsu Chemical, Japan",
+        "name": "a top chemical company in Japan",
         "via": "BJIT Group",
         "url": null
       },
@@ -1766,7 +1766,7 @@
       },
       "role": "Lead backend developer",
       "team": "18 engineers: 15 offshore (7 backend, 8 frontend) and 3 onsite QA/bridge in Japan",
-      "summary": "Shin-Etsu Chemical's CyberBridge System moves order, batch and shipping data between offices, plants and partners. It was migrated from a PowerBuilder desktop app of about 270k lines and 100+ windows to Spring Boot and React, and had to keep the old business rules and messages. I was the top backend contributor and wrote about 60% of the final backend.",
+      "summary": "The CyberBridge System of a top chemical company in Japan moves order, batch and shipping data between offices, plants and partners. It was migrated from a PowerBuilder desktop app of about 270k lines and 100+ windows to Spring Boot and React, and had to keep the old business rules and messages. I was the top backend contributor and wrote about 60% of the final backend.",
       "story": {
         "problem": "A 270k-line desktop system moved the company's order, batch and shipping data. It had to move to the web without changing a single rule people depended on.",
         "people": "Staff at offices and plants who move data between systems, and the administrators who look after it.",
@@ -1930,7 +1930,7 @@
       "status": "In progress",
       "visibility": "client",
       "client": {
-        "name": "Shin-Etsu Chemical, Japan",
+        "name": "a top chemical company in Japan",
         "via": "BJIT Group",
         "url": null
       },
@@ -1940,7 +1940,7 @@
       },
       "role": "Full-stack developer (Spring Boot + React)",
       "team": "14 engineers: 10 offshore and 4 onsite QA/bridge in Japan",
-      "summary": "Shin-Etsu Chemical's patent management system is moving from a legacy PowerBuilder desktop app (147 windows, about 280k lines) to a Java and React web platform. Working with connected systems, it covers patent applications, filing deadlines, R&D disclosures and licensing. The rule is that the web app must behave exactly like the old one: the same numbers, sort order, messages, keys and focus. My job is closing every gap found in QA, with the legacy app as the reference, and proving each fix with measurements. Since joining I'm the top backend contributor by commits.",
+      "summary": "A top Japanese chemical company's patent management system is moving from a legacy PowerBuilder desktop app (147 windows, about 280k lines) to a Java and React web platform. Working with connected systems, it covers patent applications, filing deadlines, R&D disclosures and licensing. The rule is that the web app must behave exactly like the old one: the same numbers, sort order, messages, keys and focus. My job is closing every gap found in QA, with the legacy app as the reference, and proving each fix with measurements. Since joining I'm the top backend contributor by commits.",
       "story": {
         "problem": "Patent staff trust the old app's numbers, sort order and keys. Any difference on the web looks like an error and stops their work.",
         "people": "Intellectual-property staff who manage patent applications, filing deadlines, R&D disclosures and licensing.",
@@ -2919,11 +2919,11 @@
         "start": "2022-04",
         "end": null
       },
-      "line": "Software Engineer from April 2022, promoted to Senior in July 2025. Solutions for Japanese clients including Shin-Etsu Chemical, CEC and Sourcenext: AI platforms, legacy migrations and device management.",
+      "line": "Software Engineer from April 2022, promoted to Senior in July 2025. Solutions for Japanese clients including a top chemical company, a Prime-listed system integrator and Sourcenext: AI platforms, legacy migrations and device management.",
       "points": [
-        "IR Meeting Assistant for CEC: transcripts, question sorting and minutes with Claude and Azure",
-        "Lead backend developer on CyberBridge System (CBS) for Shin-Etsu Chemical, a 270k-line PowerBuilder to web migration; wrote about 60% of the backend",
-        "Patent Management System (PAT) for Shin-Etsu Chemical: make it behave exactly like its legacy app, and prove it with measurements",
+        "IR Meeting Assistant for a Prime-listed system integrator: transcripts, question sorting and minutes with Claude and Azure",
+        "Lead backend developer on CyberBridge System (CBS) for a top chemical company in Japan, a 270k-line PowerBuilder to web migration; wrote about 60% of the backend",
+        "Patent Management System (PAT) for the same chemical company: make it behave exactly like its legacy app, and prove it with measurements",
         "Backend engineer on Pocketalk Ventana for Sourcenext, 2022 to December 2025"
       ],
       "projects": [
@@ -4000,9 +4000,9 @@
         "org": "BJIT Group",
         "line": "Enterprise systems and AI tools for Japanese companies. Joined as Software Engineer; Senior since July 2025.",
         "points": [
-          "**IR Meeting Assistant, CEC (2026):** built an investor-relations GenAI platform in Python and FastAPI. It transcribes meetings with Azure Speech, splits them into questions and answers, sorts each investor question into configurable categories and drafts the minutes on a multi-provider LLM layer (Claude, Vertex AI, Azure OpenAI). Added users, roles and permissions, a background job queue, and a Docker, nginx and PostgreSQL deployment.",
-          "**CyberBridge System (CBS), Shin-Etsu Chemical (2025–2026):** lead backend developer on the web rebuild of a 270k-line PowerBuilder system (Java 21, Spring Boot 3.5, Oracle, React 19). Wrote about 60% of the final backend (161 commits, ~40k lines), ~100 REST endpoints across 37 controllers, and 546 of its 1,000+ unit tests.",
-          "**Patent Management System (PAT), Shin-Etsu Chemical (2026–present):** make the web replacement of a 280k-line PowerBuilder app behave exactly like it, and prove each fix with measurements: 3,980 of 3,980 chart-axis cases identical, zero sort differences over 6,084 real values. Resolved 92 tickets in about 10 weeks and added 330+ backend unit tests; top backend contributor by commits.",
+          "**IR Meeting Assistant, Japanese system integrator (2026):** built an investor-relations GenAI platform in Python and FastAPI. It transcribes meetings with Azure Speech, splits them into questions and answers, sorts each investor question into configurable categories and drafts the minutes on a multi-provider LLM layer (Claude, Vertex AI, Azure OpenAI). Added users, roles and permissions, a background job queue, and a Docker, nginx and PostgreSQL deployment.",
+          "**CyberBridge System (CBS), top Japanese chemical company (2025–2026):** lead backend developer on the web rebuild of a 270k-line PowerBuilder system (Java 21, Spring Boot 3.5, Oracle, React 19). Wrote about 60% of the final backend (161 commits, ~40k lines), ~100 REST endpoints across 37 controllers, and 546 of its 1,000+ unit tests.",
+          "**Patent Management System (PAT), top Japanese chemical company (2026–present):** make the web replacement of a 280k-line PowerBuilder app behave exactly like it, and prove each fix with measurements: 3,980 of 3,980 chart-axis cases identical, zero sort differences over 6,084 real values. Resolved 92 tickets in about 10 weeks and added 330+ backend unit tests; top backend contributor by commits.",
           "**Pocketalk Ventana (2022–2025):** core backend engineer on Sourcenext's device-management console: dashboards, groups, remote settings, reports and role-based access changed at runtime, on Spring Boot, GCP (Cloud SQL, BigQuery, Firestore, Pub/Sub), AWS (S3, SES, SQS) and Kubernetes."
         ]
       },
