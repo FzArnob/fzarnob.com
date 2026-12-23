@@ -3420,6 +3420,12 @@
       ]
     },
     {
+      "name": "Rust",
+      "group": "Backend",
+      "since": 2026,
+      "used_in": []
+    },
+    {
       "name": "GraphQL",
       "group": "Backend",
       "since": 2021,
@@ -3533,6 +3539,12 @@
         "adit",
         "silicon-agent"
       ]
+    },
+    {
+      "name": "Tauri",
+      "group": "Apps",
+      "since": 2026,
+      "used_in": []
     },
     {
       "name": "Flutter",
@@ -4109,7 +4121,7 @@
     "skills": [
       {
         "label": "Languages",
-        "items": "Java, Python, TypeScript, JavaScript, SQL, PHP, Dart"
+        "items": "Java, Python, TypeScript, JavaScript, Rust, SQL, PHP, Dart"
       },
       {
         "label": "Backend",
@@ -4117,7 +4129,7 @@
       },
       {
         "label": "Frontend and apps",
-        "items": "React, Redux Toolkit, Ant Design, Vite, HTML, CSS, Electron, Flutter, JavaFX, Android"
+        "items": "React, Redux Toolkit, Ant Design, Vite, HTML, CSS, Tauri, Electron, Flutter, JavaFX, Android"
       },
       {
         "label": "AI and ML",
